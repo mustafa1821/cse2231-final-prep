@@ -444,3 +444,31 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- study together (live sync) ---------- */
+.syncpill {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--line); border-radius: 999px; color: var(--ink); text-decoration: none;
+  font-size: 13px; font-weight: 600; white-space: nowrap; max-width: 46vw;
+}
+.syncpill .slabel { overflow: hidden; text-overflow: ellipsis; }
+.syncpill .sdot { width: 9px; height: 9px; border-radius: 50%; background: var(--mute); flex: none; }
+.syncpill.s-synced .sdot { background: var(--ok); }
+.syncpill.s-syncing .sdot, .syncpill.s-connecting .sdot { background: var(--warn); }
+.syncpill.s-offline { border-color: var(--warn); }
+.syncpill.s-offline .sdot { background: var(--warn); }
+.syncpill.s-error { border-color: var(--red); color: var(--red); }
+.syncpill.s-error .sdot { background: var(--red); }
+@media (max-width: 700px) { .syncpill.s-offline .slabel::after { content: ""; } }
+.col.remote { background: var(--soft); border-style: dashed; }
+.col.remote textarea, .col.remote input[type="text"] { background: var(--bg); }
+.colhead .other { font-size: 12px; font-weight: 600; color: var(--mute); margin-left: 6px; }
+.data.first { margin-top: 8px; padding-top: 0; border-top: 0; }
+.fieldlabel { display: block; font-weight: 600; margin: 16px 0 6px; font-size: 14px; }
+.mono { font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 14px; }
+.data .row input { flex: 1 1 220px; }
+.joinform label { display: block; font-weight: 600; margin-bottom: 6px; }
+.joinform .row { margin-top: 0; }
+.roomstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.whoami { margin-top: 6px; }
+.whoami .seg { max-width: none; min-width: 120px; }
