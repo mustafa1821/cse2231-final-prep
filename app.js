@@ -29,6 +29,7 @@ const KEY = {
   theme: 'cse2231.theme',
   panel: 'cse2231.guidePanel',
   lastQ: 'cse2231.lastQ',
+  sbHidden: 'cse2231.sidebarHidden',
   mcOrder: 'cse2231.mcOrder',
   room: 'cse2231.room', // { code, me }: the joined room and which person this laptop is
   roomMe: 'cse2231.roomMe', // { <code>: 0|1 }: remembered per room, so rejoining doesn't ask again
@@ -63,6 +64,7 @@ const ui = {
   drawer: false, menu: false, tutorFor: null, confirm: null, modal: null,
   panel: store.get(KEY.panel, true) !== false, panelKind: 'guide', escTab: false,
   unit: null, unitOpen: {},
+  sbHidden: store.get(KEY.sbHidden, false) === true,
 };
 // Live sync: null when studying on this laptop only (the default, and exactly the old behavior).
 let room = loadRoom();
@@ -509,9 +511,12 @@ function sessionCard(s) {
 
 /* ---------- question, notes, and summary views (share the sidebar layout) ---------- */
 function shell(main, panel) {
-  return `<div class="layout${panel ? ' with-panel' : ''}">
-    <aside class="sidebar${ui.drawer ? ' open' : ''}" id="sidebar" aria-label="Question list">${sidebarHtml()}</aside>
+  return `<div class="layout${panel ? ' with-panel' : ''}${ui.sbHidden ? ' sb-hidden' : ''}">
+    <aside class="sidebar${ui.drawer ? ' open' : ''}" id="sidebar" aria-label="Question list">
+      <button type="button" class="btn sm ghost sb-toggle sb-hide" data-act="sb-toggle" aria-controls="sidebar" aria-expanded="true" title="Hide question list ( [ )">« Hide list</button>
+      ${sidebarHtml()}</aside>
     <main class="qmain" id="main">
+      ${ui.sbHidden ? `<button type="button" class="btn sm ghost sb-toggle sb-show" data-act="sb-toggle" aria-controls="sidebar" aria-expanded="false" title="Show question list ( [ )">☰ Show question list</button>` : ''}
       <button type="button" class="btn drawer-btn" data-act="drawer" aria-expanded="${ui.drawer}" aria-controls="sidebar">${ui.drawer ? 'Hide' : 'Show'} question list</button>
       ${runStrip()}
       ${main}
@@ -578,6 +583,13 @@ function viewSummary() {
     <div class="cols${peopleShown().length > 1 ? ' pair' : ''}">${cards}</div>
     <footer class="qfoot">${prevBtn}<div class="mid"><a class="btn ghost" href="#${u.id}">Reread notes</a></div>${nextBtn}</footer>
   </article>`, '');
+}
+function toggleSidebar() {
+  ui.sbHidden = !ui.sbHidden;
+  store.set(KEY.sbHidden, ui.sbHidden);
+  render();
+  const b = $(ui.sbHidden ? '.sb-show' : '.sb-hide');
+  if (b && b.offsetParent) b.focus();
 }
 function sidebarHtml() {
   const filters = [['all', 'All'], ['none', 'Not started'], ['missed', 'Missed'], ['shaky', 'Shaky']];
@@ -1385,6 +1397,7 @@ const ACTIONS = {
   },
   filter(ev, t) { ui.filter = t.dataset.f; render(); },
   drawer() { ui.drawer = !ui.drawer; render(); },
+  'sb-toggle'() { toggleSidebar(); },
   'mc-pick'(ev, t, p, i) {
     const q = cur();
     if (viewRevealed(q.id)) return;
@@ -1575,6 +1588,7 @@ function onKey(ev) {
     if (ui.drawer) { ui.drawer = false; render(); return; }
   }
   if (!['q', 'notes', 'summary'].includes(ui.view) || ui.modal || isTyping(t) || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  if (ev.key === '[') { ev.preventDefault(); toggleSidebar(); return; }
   if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
     const id = ev.key === 'ArrowLeft' ? prevId() : nextId();
     if (id) { ev.preventDefault(); go(id); }

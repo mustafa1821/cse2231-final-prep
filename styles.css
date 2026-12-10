@@ -495,3 +495,19 @@ textarea.code.editor { border-radius: 0 0 6px 6px; background: var(--code); min-
 /* Code needs the width: coding questions stack the two answer boxes. */
 @container qmain (min-width: 620px) { .cols.pair.stack { grid-template-columns: 1fr; } }
 .hiddenans { padding: 18px 16px; border: 1px dashed var(--line); border-radius: 8px; background: var(--bg); line-height: 1.6; }
+
+/* hide/show the question list on wide screens (phones keep the drawer button) */
+.sb-toggle { display: inline-flex; }
+.sb-hide { width: 100%; justify-content: flex-start; margin-bottom: 10px; color: var(--mute); }
+.sb-show { margin-bottom: 14px; }
+.layout.sb-hidden { grid-template-columns: minmax(0, 1fr); }
+.layout.sb-hidden .sidebar { display: none; }
+.layout.sb-hidden .qmain { justify-self: center; }
+@media (min-width: 1280px) {
+  .layout.with-panel.sb-hidden { grid-template-columns: minmax(0, 1fr) minmax(340px, 34vw); }
+  .layout.with-panel.sb-hidden .qmain { justify-self: stretch; }
+}
+@media (max-width: 900px) {
+  .sb-toggle { display: none; }
+  .layout.sb-hidden .sidebar.open { display: block; }
+}
