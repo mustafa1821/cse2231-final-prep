@@ -494,3 +494,4 @@ textarea.code.editor { border-radius: 0 0 6px 6px; background: var(--code); min-
 .col.remote textarea.code.editor { background: var(--bg); }
 /* Code needs the width: coding questions stack the two answer boxes. */
 @container qmain (min-width: 620px) { .cols.pair.stack { grid-template-columns: 1fr; } }
+.hiddenans { padding: 18px 16px; border: 1px dashed var(--line); border-radius: 8px; background: var(--bg); line-height: 1.6; }

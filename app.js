@@ -177,6 +177,15 @@ function pushEntry(p, id, typing) {
   if (sync) sync.push(p, id, typing);
   else syncQueue.add(p + ':' + id);
 }
+// Whether this screen may show person p's answer to question id.
+// Two laptops: you see the other person's answer only after you've locked in your own.
+// One laptop (pair mode): both people share the screen, so multiple-choice picks stay hidden
+// until the answer is revealed (both locked in, or "reveal anyway").
+function canSeeAnswer(p, id) {
+  if (!settings.pair || viewRevealed(id)) return true;
+  if (room) return canEdit(p) || !!ent(room.me, id).locked;
+  return false;
+}
 function viewRevealed(id) {
   return settings.pair ? !!(ent(0, id).revealed && ent(1, id).revealed) : !!ent(settings.active, id).revealed;
 }
@@ -384,7 +393,7 @@ function renderHeader() {
   // In a room the person is fixed to this laptop's; the other name is shown but can't be picked.
   const lockedTitle = room && room.me != null ? `This laptop is ${nameOf(room.me)}` : '';
   const who = settings ? `
-      <div class="segs" role="group" aria-label="Active person">${[0, 1].map((p) => `<button type="button" class="seg${settings.active === p ? ' on' : ''}" data-act="person" data-p="${p}" aria-pressed="${settings.active === p}"${room && p !== room.me ? ` disabled aria-label="${esc(nameOf(p))} (other laptop)" title="${esc(lockedTitle)}"` : ''}>${esc(nameOf(p))}</button>`).join('')}</div>
+      <div class="segs" role="group" aria-label="Active person">${[0, 1].map((p) => `<button type="button" class="seg${settings.active === p ? ' on' : ''}" data-act="person" data-p="${p}" aria-pressed="${settings.active === p}"${room && p !== room.me ? (room.me != null ? ` disabled aria-label="${esc(nameOf(p))} (other laptop)" title="${esc(lockedTitle)}"` : ' disabled') : ''}>${esc(nameOf(p))}</button>`).join('')}</div>
       <button type="button" class="chip pair-chip${settings.pair ? ' on' : ''}" data-act="pair" aria-pressed="${settings.pair}" title="Pair mode: two answer boxes per question">Pair</button>` : '';
   const together = !settings ? '' : room ? syncPillHtml()
     : '<a class="icon" href="#together" aria-label="Study together on two laptops" title="Study together on two laptops">⇄</a>';
@@ -667,7 +676,7 @@ function questionHtml(q) {
 function optionsHtml(q, revealed) {
   const solo = !settings.pair;
   const items = q.options.map((o, i) => {
-    const pickers = peopleShown().filter((p) => ent(p, q.id).choice === i);
+    const pickers = peopleShown().filter((p) => ent(p, q.id).choice === i && canSeeAnswer(p, q.id));
     let cls = '';
     if (revealed) cls = i === q.answerIndex ? 'right' : pickers.length ? 'wrong' : '';
     else if (pickers.length) cls = 'picked';
@@ -696,19 +705,27 @@ function personCol(p, q, revealed) {
   const mine = canEdit(p);
   let body = '';
   if (q.type === 'mc') {
+    const show = canSeeAnswer(p, q.id);
     if (settings.pair) {
       body += `<div class="letters" role="group" aria-label="${name}'s answer">${q.options.map((_, i) => {
-        let cls = e.choice === i ? ' on' : '';
+        let cls = e.choice === i && show ? ' on' : '';
         if (revealed) cls = i === q.answerIndex ? ' right' : e.choice === i ? ' wrong' : '';
-        return `<button type="button" class="lbtn${cls}" data-act="mc-pick" data-p="${p}" data-i="${i}" data-k="l-${p}-${i}" aria-pressed="${e.choice === i}" aria-label="${name}: option ${LETTERS[i]}"${revealed || !mine ? ' disabled' : ''}>${LETTERS[i]}</button>`;
+        return `<button type="button" class="lbtn${cls}" data-act="mc-pick" data-p="${p}" data-i="${i}" data-k="l-${p}-${i}" aria-pressed="${e.choice === i && show}" aria-label="${name}: option ${LETTERS[i]}"${revealed || !mine ? ' disabled' : ''}>${LETTERS[i]}</button>`;
       }).join('')}</div>`;
     }
     if (revealed) body += mcResult(p, q);
-    else if (!mine) body += `<p class="hint">${e.choice != null ? `${name} locked in ${LETTERS[e.choice]}.` : `Waiting for ${name} to pick.`}</p>`;
+    else if (!mine) body += `<p class="hint">${e.choice == null ? `Waiting for ${name} to pick.` : show ? `${name} locked in ${LETTERS[e.choice]}.` : `🔒 ${name} has locked in. You'll see their pick once you lock in yours.`}</p>`;
+    else if (e.choice != null && !show) body += `<p class="hint">🔒 Locked in (hidden until you both answer). Pick another letter to change it.</p>`;
     else if (e.choice != null) body += `<p class="hint">Locked in ${LETTERS[e.choice]}. You can still change it until the answer shows.</p>`;
     else body += `<p class="hint">${settings.pair ? 'Pick a letter to lock it in.' : 'Click an option to lock it in.'}</p>`;
   } else {
     const ro = (!!e.locked && !revealed) || !mine;
+    if (!canSeeAnswer(p, q.id) && !mine) {
+      // Rendered without the textarea on purpose: live sync can't fill in what isn't there.
+      body += `<div class="hiddenans" role="note">🔒 ${name}'s answer is hidden until you lock in yours.<br><span class="hint">${e.locked ? `${name} has locked in.` : hasInput(e, q) ? `${name} is writing.` : `${name} hasn't started.`}</span></div>`;
+      body += flagsHtml(p, q);
+      return `<section class="col remote" aria-label="${name} (other laptop)"><div class="colhead"><h2>${name} <span class="other">other laptop</span></h2>${statusPill(p, q)}</div>${body}</section>`;
+    }
     body += codeBoxHead(p, q, ro) + `<label class="sr-only" for="ta-${p}">${name}'s answer</label>
       <textarea id="ta-${p}" class="code${q.starter ? ' editor' : ''}" data-in="text" data-p="${p}" data-k="ta-${p}" spellcheck="false" autocapitalize="off" autocomplete="off"${ro ? ' readonly' : ''} placeholder="${mine ? 'Write your answer here. Tab inserts 4 spaces; press Esc, then Tab, to leave the box.' : 'Nothing written yet.'}">${esc(boxText(p, q))}</textarea>`;
     if (q.blanks.length) body += blanksHtml(p, q, e, revealed, ro);
@@ -1026,7 +1043,9 @@ function updateTutorContext() {
     lines.push(`Answer revealed: ${viewRevealed(q.id) ? 'yes' : 'no'}`);
     [0, 1].forEach((p) => {
       const e = ent(p, q.id);
-      lines.push('', `${nameOf(p)}'s answer${e.locked ? ' (locked in)' : ''}:`, answerText(p, q));
+      // The person at this screen always sees their own; the other's follows canSeeAnswer.
+      const hidden = p !== (room ? room.me : settings.active) && !canSeeAnswer(p, q.id);
+      lines.push('', `${nameOf(p)}'s answer${e.locked ? ' (locked in)' : ''}:`, hidden ? (room ? `(hidden: ${nameOf(room.me)} hasn't locked in their own answer yet)` : '(hidden until the answer is revealed)') : answerText(p, q));
     });
   } else if (ui.view === 'notes' || ui.view === 'summary') {
     const u = D.units[ui.unit];
