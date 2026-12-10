@@ -117,7 +117,9 @@ function slugify(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace
 function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ''); }
 function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 function nameOf(p) { return (settings && settings.names[p]) || DEFAULT_NAMES[p]; }
-function peopleShown() { return settings.pair ? [0, 1] : [settings.active]; }
+// Two laptops in a room are always two people, so a room always uses pair view.
+function pairView() { return !!(room || settings.pair); }
+function peopleShown() { return pairView() ? [0, 1] : [settings.active]; }
 function cur() { return D.byId[ui.qid] || D.qs[0]; }
 function isReview(q) { return q.sec === 'review'; }
 // In quick mode only core review questions count; the practice final always counts.
@@ -182,18 +184,22 @@ function pushEntry(p, id, typing) {
 // One laptop (pair mode): both people share the screen, so multiple-choice picks stay hidden
 // until the answer is revealed (both locked in, or "reveal anyway").
 function canSeeAnswer(p, id) {
-  if (!settings.pair || viewRevealed(id)) return true;
+  if (!pairView() || viewRevealed(id)) return true;
   if (room) return canEdit(p) || !!ent(room.me, id).locked;
   return false;
 }
 function viewRevealed(id) {
-  return settings.pair ? !!(ent(0, id).revealed && ent(1, id).revealed) : !!ent(settings.active, id).revealed;
+  if (!pairView()) return !!ent(settings.active, id).revealed;
+  const a = ent(0, id), b = ent(1, id);
+  // In a room each laptop also marks itself revealed, but the screen doesn't wait for that
+  // to sync back: once both have locked in, the answer shows on both laptops.
+  return !!(a.revealed && b.revealed) || (!!room && !!a.locked && !!b.locked);
 }
 // In a room only this laptop's person is revealed here; the other laptop reveals its own when it sees both locks.
 function revealFor(ps, id) { ps.filter(canEdit).forEach((p) => patch(p, id, { locked: true, revealed: true })); }
 function lockIn(p, id) {
   patch(p, id, { locked: true });
-  if (!settings.pair) revealFor([p], id);
+  if (!pairView()) revealFor([p], id);
   else if (ent(0, id).locked && ent(1, id).locked) revealFor([0, 1], id);
 }
 function blankChecks(p, q) {
@@ -210,7 +216,7 @@ function autoScore(p, q) {
 }
 function score(p, q) {
   const e = ent(p, q.id);
-  if (!e.revealed) return null;
+  if (!e.revealed && !(room && viewRevealed(q.id))) return null;
   if (q.type === 'written' && Number.isFinite(e.override)) return clamp(e.override, 0, q.points);
   return autoScore(p, q);
 }
@@ -394,7 +400,7 @@ function renderHeader() {
   const lockedTitle = room && room.me != null ? `This laptop is ${nameOf(room.me)}` : '';
   const who = settings ? `
       <div class="segs" role="group" aria-label="Active person">${[0, 1].map((p) => `<button type="button" class="seg${settings.active === p ? ' on' : ''}" data-act="person" data-p="${p}" aria-pressed="${settings.active === p}"${room && p !== room.me ? (room.me != null ? ` disabled aria-label="${esc(nameOf(p))} (other laptop)" title="${esc(lockedTitle)}"` : ' disabled') : ''}>${esc(nameOf(p))}</button>`).join('')}</div>
-      <button type="button" class="chip pair-chip${settings.pair ? ' on' : ''}" data-act="pair" aria-pressed="${settings.pair}" title="Pair mode: two answer boxes per question">Pair</button>` : '';
+      <button type="button" class="chip pair-chip${pairView() ? ' on' : ''}" data-act="pair" aria-pressed="${pairView()}" title="${room ? 'A study room always shows both people' : 'Pair mode: two answer boxes per question'}"${room ? ' disabled' : ''}>Pair</button>` : '';
   const together = !settings ? '' : room ? syncPillHtml()
     : '<a class="icon" href="#together" aria-label="Study together on two laptops" title="Study together on two laptops">⇄</a>';
   $('#top').innerHTML = `
@@ -576,7 +582,7 @@ function viewSummary() {
 function sidebarHtml() {
   const filters = [['all', 'All'], ['none', 'Not started'], ['missed', 'Missed'], ['shaky', 'Shaky']];
   const chips = filters.map(([f, l]) => `<button type="button" class="chip${ui.filter === f ? ' on' : ''}" data-act="filter" data-f="${f}" aria-pressed="${ui.filter === f}">${l}</button>`).join('');
-  const legend = `<p class="legend" aria-hidden="true">${settings.pair ? `<span>Dots: ${esc(nameOf(0))}, then ${esc(nameOf(1))}</span>` : ''}<span><i class="dot"></i>new</span><span><i class="dot done"></i>done</span><span><i class="dot shaky"></i>shaky</span><span><i class="dot missed"></i>missed</span></p>`;
+  const legend = `<p class="legend" aria-hidden="true">${pairView() ? `<span>Dots: ${esc(nameOf(0))}, then ${esc(nameOf(1))}</span>` : ''}<span><i class="dot"></i>new</span><span><i class="dot done"></i>done</span><span><i class="dot shaky"></i>shaky</span><span><i class="dot missed"></i>missed</span></p>`;
   const units = D.rParts.map(unitGroup).join('');
   const parts = D.parts.map((part) => {
     const qs = D.qs.filter((q) => q.part === part.id && matchesFilter(q));
@@ -674,14 +680,14 @@ function questionHtml(q) {
   </article>`;
 }
 function optionsHtml(q, revealed) {
-  const solo = !settings.pair;
+  const solo = !pairView();
   const items = q.options.map((o, i) => {
     const pickers = peopleShown().filter((p) => ent(p, q.id).choice === i && canSeeAnswer(p, q.id));
     let cls = '';
     if (revealed) cls = i === q.answerIndex ? 'right' : pickers.length ? 'wrong' : '';
     else if (pickers.length) cls = 'picked';
     const tags = [];
-    if (settings.pair) pickers.forEach((p) => tags.push(`<span class="badge">${esc(nameOf(p))}</span>`));
+    if (pairView()) pickers.forEach((p) => tags.push(`<span class="badge">${esc(nameOf(p))}</span>`));
     if (revealed && i === q.answerIndex) tags.push('<span class="badge okb">Correct</span>');
     const inner = `<span class="letter">${LETTERS[i]}</span><span class="otext">${o}</span><span class="tags">${tags.join('')}</span>`;
     if (solo) {
@@ -706,7 +712,7 @@ function personCol(p, q, revealed) {
   let body = '';
   if (q.type === 'mc') {
     const show = canSeeAnswer(p, q.id);
-    if (settings.pair) {
+    if (pairView()) {
       body += `<div class="letters" role="group" aria-label="${name}'s answer">${q.options.map((_, i) => {
         let cls = e.choice === i && show ? ' on' : '';
         if (revealed) cls = i === q.answerIndex ? ' right' : e.choice === i ? ' wrong' : '';
@@ -717,7 +723,7 @@ function personCol(p, q, revealed) {
     else if (!mine) body += `<p class="hint">${e.choice == null ? `Waiting for ${name} to pick.` : show ? `${name} locked in ${LETTERS[e.choice]}.` : `🔒 ${name} has locked in. You'll see their pick once you lock in yours.`}</p>`;
     else if (e.choice != null && !show) body += `<p class="hint">🔒 Locked in (hidden until you both answer). Pick another letter to change it.</p>`;
     else if (e.choice != null) body += `<p class="hint">Locked in ${LETTERS[e.choice]}. You can still change it until the answer shows.</p>`;
-    else body += `<p class="hint">${settings.pair ? 'Pick a letter to lock it in.' : 'Click an option to lock it in.'}</p>`;
+    else body += `<p class="hint">${pairView() ? 'Pick a letter to lock it in.' : 'Click an option to lock it in.'}</p>`;
   } else {
     const ro = (!!e.locked && !revealed) || !mine;
     if (!canSeeAnswer(p, q.id) && !mine) {
@@ -785,7 +791,7 @@ function flagsHtml(p, q) {
   return `<div class="flags" role="group" aria-label="Mark this question for ${esc(nameOf(p))}">${opts.map(([v, l]) => `<button type="button" class="flag ${v}${f === v ? ' on' : ''}" data-act="flag" data-p="${p}" data-f="${v}" data-k="f-${p}-${v}" aria-pressed="${f === v}"${canEdit(p) ? '' : ' disabled'}>${l}</button>`).join('')}</div>`;
 }
 function revealBar(q) {
-  if (settings.pair) {
+  if (pairView()) {
     const waiting = [0, 1].filter((p) => !ent(p, q.id).locked).map((p) => esc(nameOf(p)));
     const msg = waiting.length ? `The answer shows once you both lock in. Waiting on ${waiting.join(' and ')}.` : 'You both locked in.';
     return `<div class="revealbar"><p>${msg}</p><button type="button" class="btn" data-act="reveal" data-k="reveal">${waiting.length ? 'Reveal anyway' : 'Show answer'}</button></div>`;
@@ -826,7 +832,7 @@ function retryHtml() {
 function tutorBtn() {
   const forP = ui.tutorFor != null ? ui.tutorFor : settings.active;
   const modes = [['hint', 'Hint', 'One nudge, no answer'], ['check', 'Check my answer', 'Grades it against the key'], ['explain', 'Explain', 'Walks through the answer'], ['similar', 'Similar question', 'A fresh question on the same idea']];
-  const who = settings.pair ? `<div class="tm-who"><span>Ask as</span><div class="segs" role="group" aria-label="Ask as">${[0, 1].map((p) => `<button type="button" class="seg${forP === p ? ' on' : ''}" data-act="tutor-for" data-p="${p}" aria-pressed="${forP === p}">${esc(nameOf(p))}</button>`).join('')}</div></div>` : '';
+  const who = pairView() ? `<div class="tm-who"><span>Ask as</span><div class="segs" role="group" aria-label="Ask as">${[0, 1].map((p) => `<button type="button" class="seg${forP === p ? ' on' : ''}" data-act="tutor-for" data-p="${p}" aria-pressed="${forP === p}">${esc(nameOf(p))}</button>`).join('')}</div></div>` : '';
   const menu = ui.menu ? `<div class="tmenu" role="menu" aria-label="Tutor mode">${who}${modes.map(([m, l, d]) => `<button type="button" role="menuitem" data-act="tutor" data-mode="${m}" data-k="tm-${m}"><strong>${l}</strong><span>${d}</span></button>`).join('')}</div>` : '';
   return `<div class="tmenu-wrap"><button type="button" class="btn tutor" data-act="tutor-menu" data-k="tutor-btn" aria-haspopup="menu" aria-expanded="${ui.menu}">Ask tutor ▾</button>${menu}</div>`;
 }
@@ -1033,7 +1039,7 @@ function updateTutorContext() {
   if (!el) return;
   const lines = ['CSE 2231 study site, tutor context.'];
   if (!settings || !D.qs.length) { el.textContent = lines.concat('View: setup').join('\n'); return; }
-  lines.push(`Active person: ${nameOf(settings.active)}`, `Mode: ${settings.pair ? 'pair (both people answer)' : 'solo'}`);
+  lines.push(`Active person: ${nameOf(settings.active)}`, `Mode: ${pairView() ? 'pair (both people answer)' : 'solo'}`);
   if (room) lines.push(`Live sync: two laptops; this laptop is ${room.me != null ? nameOf(room.me) : 'not chosen yet'}. Status: ${SYNC_LABEL[syncState.status]}.`);
   if (run) lines.push(`Study session: ${run.session}`);
   if (ui.view === 'q') {
@@ -1057,7 +1063,7 @@ function updateTutorContext() {
 }
 function copyTutor(mode) {
   const q = cur();
-  const p = settings.pair && ui.tutorFor != null ? ui.tutorFor : settings.active;
+  const p = pairView() && ui.tutorFor != null ? ui.tutorFor : settings.active;
   const text = tutorText(mode, p, q);
   const done = () => toast('Copied, paste it in the Claude tab');
   const fail = () => { ui.modal = { type: 'copy', text }; render(); };
@@ -1286,7 +1292,7 @@ function applyRemote(p, entries) {
     changes.forEach(({ id }) => {
       const mine = ent(me, id), other = ent(p, id);
       if (mine.revealed) return;
-      if ((settings.pair && mine.locked && other.locked) || (other.revealAnyway && other.revealed)) {
+      if ((mine.locked && other.locked) || (other.revealAnyway && other.revealed)) {
         patch(me, id, { locked: true, revealed: true });
       }
     });
@@ -1370,7 +1376,7 @@ function toast(msg) {
    ============================================================ */
 const ACTIONS = {
   person(ev, t, p) { if (room) return; settings.active = p; ui.tutorFor = null; saveSettings(); render(); },
-  pair() { settings.pair = !settings.pair; saveSettings(); render(); },
+  pair() { if (room) return; settings.pair = !settings.pair; saveSettings(); render(); },
   theme() {
     const order = ['auto', 'light', 'dark'];
     store.set(KEY.theme, order[(order.indexOf(themePref()) + 1) % 3]);
