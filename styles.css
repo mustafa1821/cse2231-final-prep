@@ -472,3 +472,25 @@ fieldset.field { border: 0; padding: 0; margin: 0; }
 .roomstatus { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .whoami { margin-top: 6px; }
 .whoami .seg { max-width: none; min-width: 120px; }
+
+/* ---------- LeetCode-style coding questions ---------- */
+.examples { display: grid; gap: 12px; margin: 18px 0 4px; }
+.example .exh { margin: 0 0 4px; font-weight: 700; font-size: 15px; }
+.example .exbody {
+  margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6;
+  border: 0; border-left: 3px solid var(--line); border-radius: 0 6px 6px 0; background: var(--soft);
+}
+.example .exbody b { font-family: "IBM Plex Sans", system-ui, sans-serif; font-weight: 700; }
+.codehead {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+  padding: 6px 8px 6px 12px; margin-bottom: -12px; position: relative; z-index: 1;
+  background: var(--code); border: 1px solid var(--line); border-bottom: 0; border-radius: 6px 6px 0 0;
+}
+.codehead .lang { font: 600 12px/1 "IBM Plex Mono", monospace; padding: 4px 8px; border-radius: 4px; background: var(--bg); border: 1px solid var(--line); }
+.codehead .hint { flex: 1 1 140px; font-size: 13px; }
+.codehead .btn.sm { min-height: 32px; }
+@media (pointer: coarse) { .codehead .btn.sm { min-height: 44px; } }
+textarea.code.editor { border-radius: 0 0 6px 6px; background: var(--code); min-height: 16rem; }
+.col.remote textarea.code.editor { background: var(--bg); }
+/* Code needs the width: coding questions stack the two answer boxes. */
+@container qmain (min-width: 620px) { .cols.pair.stack { grid-template-columns: 1fr; } }

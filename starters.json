@@ -1,0 +1,448 @@
+{
+ "C1": {
+  "starter": "// Given (already written): valueOfExpr and valueOfTerm.\n// valueOfTerm now calls valueOfFactor for each factor.\n//\n// factor    -> base [ ^ factor ]\n// base      -> ( expr ) | digit-seq\n// digit-seq -> digit { digit }\n\n/**\n * Evaluates a factor and returns its value.\n * @updates source\n * @requires [a factor string is a proper prefix of source]\n * @ensures source = #source minus that prefix, and valueOfFactor = [its value]\n */\nprivate static int valueOfFactor(StringBuilder source) {\n    // TODO (no Math.pow)\n\n}\n\n/**\n * Evaluates a base and returns its value.\n * @updates source\n * @requires [a base string is a proper prefix of source]\n */\nprivate static int valueOfBase(StringBuilder source) {\n    // TODO\n\n}\n\n/**\n * Evaluates a digit-seq and returns its value.\n * @updates source\n * @requires [a digit-seq string is a proper prefix of source]\n */\nprivate static int valueOfDigitSeq(StringBuilder source) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "source = \"(1+2)^2!\"",
+    "output": "9",
+    "explain": "The ( expr ) base is evaluated first, then squared."
+   },
+   {
+    "input": "source = \"5^0!\"",
+    "output": "1",
+    "explain": "Anything to the 0 is 1."
+   },
+   {
+    "input": "source = \"2^1^3!\"",
+    "output": "2",
+    "explain": "^ groups right to left: 2^(1^3) = 2^1. Grouping left would give (2^1)^3 = 8."
+   }
+  ],
+  "note": "The ! marks the end of the input; it is not part of the expression."
+ },
+ "C2": {
+  "starter": "// Tokens end with \"### END OF INPUT ###\", so tokens.front() is always safe.\n//\n// bool-expr   -> bool-term { OR bool-term }\n// bool-term   -> bool-factor { AND bool-factor }\n// bool-factor -> T | F | NOT bool-factor | ( bool-expr )\n\n/**\n * Evaluates a bool-expr and returns its value.\n * @updates tokens\n * @requires [a bool-expr is a prefix of tokens]\n * @ensures tokens = #tokens minus that prefix, and valueOfBoolExpr = [its value]\n */\npublic static boolean valueOfBoolExpr(Queue<String> tokens) {\n    // TODO\n\n}\n\n/**\n * Evaluates a bool-term and returns its value.\n * @updates tokens\n * @requires [a bool-term is a prefix of tokens]\n */\nprivate static boolean valueOfBoolTerm(Queue<String> tokens) {\n    // TODO\n\n}\n\n/**\n * Evaluates a bool-factor and returns its value.\n * @updates tokens\n * @requires [a bool-factor is a prefix of tokens]\n */\nprivate static boolean valueOfBoolFactor(Queue<String> tokens) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "tokens = <\"NOT\", \"F\", \"### END OF INPUT ###\">",
+    "output": "true",
+    "explain": ""
+   },
+   {
+    "input": "tokens = <\"T\", \"AND\", \"(\", \"F\", \"OR\", \"T\", \")\", \"### END OF INPUT ###\">",
+    "output": "true",
+    "explain": "The parenthesized bool-expr is a bool-factor, so it is evaluated before the AND."
+   },
+   {
+    "input": "tokens = <\"F\", \"AND\", \"NOT\", \"F\", \"AND\", \"T\", \"### END OF INPUT ###\">",
+    "output": "false, and tokens = <\"### END OF INPUT ###\">",
+    "explain": "Every token is consumed, even though the answer is known after the first F."
+   }
+  ]
+ },
+ "C3": {
+  "starter": "// item -> digit-seq | ( item { , item } )\n// You may call valueOfDigitSeq from C1.\n\n/**\n * Evaluates an item and returns the sum of all the numbers in it.\n * @updates source\n * @requires [an item string is a proper prefix of source]\n * @ensures source = #source minus that prefix, and valueOfItem = [sum of its numbers]\n */\npublic static int valueOfItem(StringBuilder source) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "source = \"42!\"",
+    "output": "42",
+    "explain": "A lone digit-seq."
+   },
+   {
+    "input": "source = \"(1,2,3)!\"",
+    "output": "6",
+    "explain": ""
+   },
+   {
+    "input": "source = \"(5,(1,1))!\"",
+    "output": "7",
+    "explain": "Nested lists recurse into valueOfItem."
+   }
+  ]
+ },
+ "C4": {
+  "starter": "// while -> WHILE condition DO block END WHILE\n// block -> { statement }\n// Available: parseCondition(String c), Tokenizer.isCondition(String),\n//            Tokenizer.isIdentifier(String), Reporter.assertElseFatalError(boolean, String)\n\n/**\n * Parses a WHILE statement from tokens into s.\n * @updates tokens\n * @replaces s\n * @requires [the front token of tokens is \"WHILE\"]\n */\nprivate static void parseWhile(Queue<String> tokens, Statement s) {\n    assert tokens != null : \"Violation of: tokens is not null\";\n    assert s != null : \"Violation of: s is not null\";\n    // TODO\n\n}\n\n/**\n * Parses a block (zero or more statements) from tokens into this.\n * @updates tokens\n * @replaces this\n */\npublic void parseBlock(Queue<String> tokens) {\n    assert tokens != null : \"Violation of: tokens is not null\";\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "parseWhile with tokens = <\"WHILE\", \"next-is-empty\", \"DO\", \"move\", \"END\", \"WHILE\", \"### END OF INPUT ###\">",
+    "output": "s = WHILE NEXT_IS_EMPTY DO [move] END WHILE, tokens = <\"### END OF INPUT ###\">",
+    "explain": ""
+   },
+   {
+    "input": "parseBlock with tokens = <\"move\", \"turnleft\", \"END\", \"IF\", ...>",
+    "output": "this = [move, turnleft], tokens = <\"END\", \"IF\", ...>",
+    "explain": "The block stops at END and leaves it for the caller."
+   },
+   {
+    "input": "parseWhile with tokens = <\"WHILE\", \"next-is-empty\", \"move\", ...>",
+    "output": "fatal error: expected DO, found: move",
+    "explain": ""
+   }
+  ]
+ },
+ "C5": {
+  "starter": "// instruction -> INSTRUCTION identifier IS block END identifier\n// Primitives (not allowed as names): move, turnleft, turnright, infect, skip\n\n/**\n * Parses an instruction from tokens, puts its block in body, and returns its name.\n * @updates tokens\n * @replaces body\n * @requires [the front token of tokens is \"INSTRUCTION\"]\n * @ensures parseInstruction = [the instruction's name]\n */\nprivate static String parseInstruction(Queue<String> tokens, Statement body) {\n    assert tokens != null : \"Violation of: tokens is not null\";\n    assert body != null : \"Violation of: body is not null\";\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "tokens = <\"INSTRUCTION\", \"TurnBack\", \"IS\", \"turnleft\", \"turnleft\", \"END\", \"TurnBack\", ...>",
+    "output": "returns \"TurnBack\", body = [turnleft, turnleft]",
+    "explain": ""
+   },
+   {
+    "input": "tokens = <\"INSTRUCTION\", \"move\", \"IS\", ...>",
+    "output": "fatal error: move is a primitive",
+    "explain": ""
+   },
+   {
+    "input": "tokens = <\"INSTRUCTION\", \"TurnBack\", \"IS\", \"turnleft\", \"END\", \"Back\", ...>",
+    "output": "fatal error: END Back does not match TurnBack",
+    "explain": ""
+   }
+  ]
+ },
+ "D1": {
+  "starter": "/**\n * Reports how deeply IF, IF_ELSE, and WHILE statements nest in s.\n * @restores s\n * @ensures depth = [nesting depth of s]\n *   CALL: 0, empty BLOCK: 0, BLOCK: largest depth of its children,\n *   IF / WHILE: 1 + depth of its block, IF_ELSE: 1 + the larger block depth\n */\npublic static int depth(Statement s) {\n    // TODO: switch on s.kind(); use kernel methods and put s back together\n\n}\n",
+  "examples": [
+   {
+    "input": "s = move",
+    "output": "0",
+    "explain": "A CALL has depth 0."
+   },
+   {
+    "input": "s = WHILE true DO\n        IF next-is-empty THEN move END IF\n    END WHILE",
+    "output": "2",
+    "explain": "WHILE (1) + IF inside it (1)."
+   },
+   {
+    "input": "s = [turnleft, IF next-is-wall THEN turnright END IF]",
+    "output": "1",
+    "explain": "A BLOCK takes the largest child depth."
+   }
+  ]
+ },
+ "D2": {
+  "starter": "/**\n * Reports the number of CALL statements in s that call name.\n * @restores s\n */\npublic static int countCallsTo(Statement s, String name) {\n    // TODO\n\n}\n\n/**\n * Reports the number of calls to name in p's body and in every instruction body.\n * @restores p\n */\npublic static int countCallsTo(Program p, String name) {\n    // TODO: swapContext / swapBody, and put both back before returning\n\n}\n",
+  "examples": [
+   {
+    "input": "s = [move, turnleft, move], name = \"move\"",
+    "output": "2",
+    "explain": ""
+   },
+   {
+    "input": "p: INSTRUCTION step IS move END step; body = [step, move], name = \"move\"",
+    "output": "2",
+    "explain": "One call in the instruction step, one in the body."
+   },
+   {
+    "input": "p: same program, name = \"infect\"",
+    "output": "0",
+    "explain": ""
+   }
+  ]
+ },
+ "E1": {
+  "starter": "public class Queue3<T> extends QueueSecondary<T> {\n\n    private class Node {\n        private T data;\n        private Node next;\n    }\n\n    private Node front;\n    private Node rear;\n    private int length;\n\n    /*\n     * (a) Convention:\n     *\n     *\n     * (b) Correspondence:\n     *\n     */\n\n    @Override\n    public final void enqueue(T x) {\n        assert x != null : \"Violation of: x is not null\";\n        // TODO (no smart node)\n\n    }\n\n    @Override\n    public final T dequeue() {\n        assert this.length() > 0 : \"Violation of: this /= <>\";\n        // TODO\n\n    }\n}\n",
+  "examples": [
+   {
+    "input": "this = <>, enqueue(4)",
+    "output": "this = <4>: front and rear both point to the one node",
+    "explain": ""
+   },
+   {
+    "input": "this = <4>, enqueue(9)",
+    "output": "this = <4, 9>",
+    "explain": ""
+   },
+   {
+    "input": "this = <4>, dequeue()",
+    "output": "returns 4, this = <>",
+    "explain": "Check what the convention says front and rear must be when the queue is empty."
+   }
+  ]
+ },
+ "E2": {
+  "starter": "public class WaitingLine2<T> extends WaitingLineSecondary<T> {\n\n    private Queue<T> entries;\n\n    /*\n     * Convention:\n     *\n     * Correspondence:\n     *\n     */\n\n    @Override\n    public final void addToLine(T x) {\n        assert x != null : \"Violation of: x is not null\";\n        // TODO (requires x is not in this)\n\n    }\n\n    @Override\n    public final boolean isInLine(T x) {\n        assert x != null : \"Violation of: x is not null\";\n        // TODO: only Queue methods on this.entries, restore it, single return\n\n    }\n}\n",
+  "examples": [
+   {
+    "input": "this = <\"ann\", \"bo\">, isInLine(\"bo\")",
+    "output": "true, this = <\"ann\", \"bo\">",
+    "explain": "The line comes back in the same order."
+   },
+   {
+    "input": "this = <\"ann\", \"bo\">, isInLine(\"cy\")",
+    "output": "false",
+    "explain": ""
+   },
+   {
+    "input": "this = <>, addToLine(\"ann\")",
+    "output": "this = <\"ann\">",
+    "explain": ""
+   }
+  ]
+ },
+ "G1": {
+  "starter": "public final class Card {\n\n    private final String suit;\n    private final int rank;\n\n    public Card(String suit, int rank) {\n        this.suit = suit;\n        this.rank = rank;\n    }\n\n    @Override\n    public final boolean equals(Object obj) {\n        // TODO: single return; handle alias, null, and class\n\n    }\n\n    @Override\n    public final int hashCode() {\n        // TODO: consistent with equals\n\n    }\n}\n",
+  "examples": [
+   {
+    "input": "new Card(\"hearts\", 5).equals(new Card(\"hearts\", 5))",
+    "output": "true",
+    "explain": "Different objects, same fields."
+   },
+   {
+    "input": "new Card(\"hearts\", 5).equals(new Card(\"hearts\", 6))",
+    "output": "false",
+    "explain": ""
+   },
+   {
+    "input": "new Card(\"hearts\", 5).equals(null)",
+    "output": "false",
+    "explain": "Must not throw."
+   }
+  ]
+ },
+ "G2": {
+  "starter": "import java.util.HashMap;\nimport java.util.HashSet;\nimport java.util.Map;\nimport java.util.Set;\n\n/**\n * Returns a new map from each value in m to the set of keys that had it.\n * m must not change.\n */\npublic static Map<Integer, Set<String>> invert(Map<String, Integer> m) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "m = {a=1, b=2, c=1}",
+    "output": "{1=[a, c], 2=[b]}",
+    "explain": "Set order may differ when printed."
+   },
+   {
+    "input": "m = {}",
+    "output": "{}",
+    "explain": ""
+   },
+   {
+    "input": "m = {x=7}",
+    "output": "{7=[x]}",
+    "explain": ""
+   }
+  ]
+ },
+ "G3": {
+  "starter": "import java.io.BufferedReader;\nimport java.io.FileReader;\nimport java.io.IOException;\n\n/**\n * Returns the number of lines in the file that contain word,\n * or -1 if the file can't be opened or read (printing an error to System.err).\n * Single return; always close the reader.\n */\npublic static int countLinesContaining(String fileName, String word) {\n    // TODO: one try/catch each for open, read, and close\n\n}\n",
+  "examples": [
+   {
+    "input": "file \"notes.txt\" holds:\n    the cat\n    a dog\n    the end\nword = \"the\"",
+    "output": "2",
+    "explain": ""
+   },
+   {
+    "input": "fileName = \"missing.txt\" (does not exist)",
+    "output": "-1, and an error message on System.err",
+    "explain": ""
+   },
+   {
+    "input": "an empty file, any word",
+    "output": "0",
+    "explain": ""
+   }
+  ]
+ },
+ "H1": {
+  "starter": "/**\n * Reports the number of leaves in t (nodes whose two subtrees are empty).\n * @restores t\n * Kernel methods only; single return.\n */\npublic static <T> int countLeaves(BinaryTree<T> t) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "t = empty",
+    "output": "0",
+    "explain": ""
+   },
+   {
+    "input": "t = a single node 7",
+    "output": "1",
+    "explain": ""
+   },
+   {
+    "input": "t = root 1 with two leaf children 2 and 3",
+    "output": "2",
+    "explain": ""
+   }
+  ]
+ },
+ "H5": {
+  "starter": "/**\n * Reports the sum of all the labels in t.\n * @restores t\n */\npublic static int sum(Tree<Integer> t) {\n    // TODO: an empty tree sums to 0\n\n}\n",
+  "examples": [
+   {
+    "input": "t = empty",
+    "output": "0",
+    "explain": ""
+   },
+   {
+    "input": "t = root 5 with children 2 and 3",
+    "output": "10",
+    "explain": ""
+   },
+   {
+    "input": "t = root 1 with one child 2, which has one child 3",
+    "output": "6",
+    "explain": ""
+   }
+  ]
+ },
+ "R2-W1": {
+  "starter": "/*\n * Method under test:\n *     public static int countOf(Queue<Integer> q, int x)\n *     @ensures countOf = [number of times x appears in q]   (q is restored)\n *\n * (a) Four test cases. Label each routine, boundary, or challenging.\n *  1. q = < >, x = , expected = , q after = < >   [          ]\n *  2. q = < >, x = , expected = , q after = < >   [          ]\n *  3. q = < >, x = , expected = , q after = < >   [          ]\n *  4. q = < >, x = , expected = , q after = < >   [          ]\n */\n\n// (b) One of them as a JUnit test:\n@Test\npublic final void testCountOf() {\n    Queue<Integer> q = this.createFromArgsTest(/* TODO */);\n    Queue<Integer> qExpected = this.createFromArgsRef(/* TODO */);\n    // TODO: call countOf, then check the result and q\n\n}\n",
+  "examples": [
+   {
+    "input": "q = <1, 3, 2>, x = 3",
+    "output": "1, q = <1, 3, 2>",
+    "explain": "This one is routine. Find a boundary case and a challenging one yourself."
+   }
+  ]
+ },
+ "R3-W1": {
+  "starter": "public class NaturalNumber4 extends NaturalNumberSecondary {\n\n    private static final int RADIX = 10;\n\n    // Convention: every char of rep is '0'..'9', and rep does not start with '0'.\n    // Correspondence: rep = \"\" means 0; otherwise this = the number rep writes.\n    private String rep;\n\n    @Override\n    public final void multiplyBy10(int k) {\n        assert 0 <= k : \"Violation of: 0 <= k\";\n        assert k < RADIX : \"Violation of: k < 10\";\n        // TODO\n\n    }\n\n    @Override\n    public final int divideBy10() {\n        // TODO\n\n    }\n}\n\n/*\n * (c) Why does multiplyBy10 need a special case?\n *\n */\n",
+  "examples": [
+   {
+    "input": "rep = \"7\", multiplyBy10(3)",
+    "output": "rep = \"73\"",
+    "explain": ""
+   },
+   {
+    "input": "rep = \"70\", divideBy10()",
+    "output": "returns 0, rep = \"7\"",
+    "explain": ""
+   },
+   {
+    "input": "rep = \"7\", divideBy10()",
+    "output": "returns 7, rep = \"\"",
+    "explain": "Zero is written as the empty string."
+   }
+  ]
+ },
+ "R4-W1": {
+  "starter": "public class Map4<K, V> extends MapSecondary<K, V> {\n\n    // hashTable[i] holds the pairs whose key hashes to bucket i.\n    private Map<K, V>[] hashTable;\n    private int size;\n\n    /**\n     * Computes a mod b as a math modulus (never negative).\n     * @requires b > 0\n     */\n    private static int mod(int a, int b) {\n        assert b > 0 : \"Violation of: b > 0\";\n        // TODO\n\n    }\n\n    @Override\n    public final void add(K key, V value) {\n        assert !this.hasKey(key) : \"Violation of: key is not in DOMAIN(this)\";\n        // TODO\n\n    }\n\n    @Override\n    public final boolean hasKey(K key) {\n        // TODO\n\n    }\n}\n",
+  "examples": [
+   {
+    "input": "mod(7, 3)",
+    "output": "1",
+    "explain": ""
+   },
+   {
+    "input": "mod(-4, 3)",
+    "output": "2",
+    "explain": "Java's % gives -1 here, which is not a valid bucket."
+   },
+   {
+    "input": "hashTable.length = 5, add(k, v) where k.hashCode() = 12",
+    "output": "the pair goes in hashTable[2], and size goes up by 1",
+    "explain": ""
+   }
+  ]
+ },
+ "R5-W1": {
+  "starter": "/**\n * Returns the prefix string of t: \"()\" for an empty tree,\n * otherwise root(leftString rightString).\n * @restores t\n * Kernel methods only; single return.\n */\npublic static <T> String treeToString(BinaryTree<T> t) {\n    // TODO\n\n}\n",
+  "examples": [
+   {
+    "input": "t = empty",
+    "output": "\"()\"",
+    "explain": ""
+   },
+   {
+    "input": "t = a single node x",
+    "output": "\"x(()())\"",
+    "explain": ""
+   },
+   {
+    "input": "t = root a, left b, right c, and c has a right child d",
+    "output": "\"a(b(()())c(()d(()())))\"",
+    "explain": "This is the example from the question."
+   }
+  ]
+ },
+ "R6-W1": {
+  "starter": "/**\n * Inserts x into the binary search tree t.\n * @updates t\n * @requires IS_BST(t) and x is not in labels(t)\n * @ensures IS_BST(t) and labels(t) = labels(#t) union {x}\n * Kernel methods only.\n */\npublic static <T extends Comparable<T>> void insertInTree(BinaryTree<T> t, T x) {\n    // TODO\n\n}\n\n/*\n * Height after inserting 8, 3, 10, 1, 6, 14, 4, 7, 13 in order:\n *\n */\n",
+  "examples": [
+   {
+    "input": "t = empty, x = 5",
+    "output": "t = 5(()())",
+    "explain": "A new leaf."
+   },
+   {
+    "input": "t = 5(()()), x = 2",
+    "output": "t = 5(2(()())())",
+    "explain": "2 < 5, so it goes left."
+   },
+   {
+    "input": "t = 5(2(()())()), x = 9",
+    "output": "t = 5(2(()())9(()()))",
+    "explain": ""
+   }
+  ]
+ },
+ "R7-W1": {
+  "starter": "/**\n * Inserts x into q so that q stays sorted by order.\n * @updates q\n * @requires IS_SORTED(q, order)\n * @ensures IS_SORTED(q, order) and perms(q, #q * <x>)\n */\nprivate static <T> void insertInOrder(Queue<T> q, T x, Comparator<T> order) {\n    // TODO\n\n}\n\n/*\n * Trace: q = <2, 5, 5, 9>, x = 5, order is integer <=. q after:\n *\n */\n",
+  "examples": [
+   {
+    "input": "q = <1, 4>, x = 3",
+    "output": "q = <1, 3, 4>",
+    "explain": ""
+   },
+   {
+    "input": "q = <>, x = 7",
+    "output": "q = <7>",
+    "explain": "Never call front() on an empty queue."
+   },
+   {
+    "input": "q = <3, 6>, x = 1",
+    "output": "q = <1, 3, 6>",
+    "explain": ""
+   }
+  ]
+ },
+ "R8-W1": {
+  "starter": "/**\n * Reports whether the subtree rooted at index top, using only indexes <= last,\n * is heap ordered (each parent <= its children).\n * @requires 0 <= top <= last < a.length\n * Use recursion and a single return.\n */\npublic static boolean isHeap(int[] a, int top, int last) {\n    // TODO: children of i are 2*i + 1 and 2*i + 2\n\n}\n",
+  "examples": [
+   {
+    "input": "a = [1, 3, 2, 7, 4, 5, 6], top = 0, last = 6",
+    "output": "true",
+    "explain": ""
+   },
+   {
+    "input": "a = [2, 3, 1], top = 0, last = 2",
+    "output": "false",
+    "explain": "The root's right child (1) is smaller than the root."
+   },
+   {
+    "input": "a = [9, 1, 1], top = 0, last = 0",
+    "output": "true",
+    "explain": "Only index 0 counts; the rest is ignored."
+   }
+  ]
+ },
+ "R9-W1": {
+  "starter": "public class Stack2<T> extends StackSecondary<T> {\n\n    private class Node {\n        private T data;\n        private Node next;\n    }\n\n    private Node top;\n    private int length;\n\n    /*\n     * (a) Convention:\n     *\n     *     Correspondence:\n     *\n     */\n\n    @Override\n    public final void push(T x) {\n        assert x != null : \"Violation of: x is not null\";\n        // TODO\n\n    }\n\n    @Override\n    public final T pop() {\n        assert this.length() > 0 : \"Violation of: this /= <>\";\n        // TODO\n\n    }\n}\n\n/*\n * (c) After push(\"a\"), push(\"b\"), pop():\n *\n */\n",
+  "examples": [
+   {
+    "input": "this = <>, push(7)",
+    "output": "this = <7>: top -> [7] -> null, length 1",
+    "explain": ""
+   },
+   {
+    "input": "this = <7>, push(3)",
+    "output": "this = <3, 7>: top -> [3] -> [7] -> null",
+    "explain": "The newest entry is at the top."
+   }
+  ]
+ },
+ "R10-W1": {
+  "starter": "/**\n * Reports the height of t: 0 if empty, otherwise 1 + the largest child height.\n * @restores t\n */\npublic static <T> int height(Tree<T> t) {\n    // TODO: get the children sequence from t.newSequenceOfTree()\n\n}\n",
+  "examples": [
+   {
+    "input": "t = empty",
+    "output": "0",
+    "explain": ""
+   },
+   {
+    "input": "t = a single node",
+    "output": "1",
+    "explain": "A leaf has height 1."
+   },
+   {
+    "input": "t = root 1 with children 2 and 3, where 2 has a child 4",
+    "output": "3",
+    "explain": ""
+   }
+  ]
+ }
+}

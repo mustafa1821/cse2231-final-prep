@@ -50,6 +50,7 @@ const STATUS_LABEL = { none: 'not started', started: 'in progress', done: 'done'
 const D = {
   exam: null, plan: null, qs: [], byId: {}, order: [], parts: [], sections: [], bySection: {}, guideIntro: '',
   rExam: null, rPlan: null, rqs: [], rOrder: [], rParts: [], units: {},
+  starters: {}, // { <questionId>: { starter, examples[], note } } from starters.json
 };
 
 function asObject(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
@@ -208,15 +209,27 @@ function autoMissed(p, q) {
   const s = score(p, q);
   return s == null ? false : s < 0.7 * q.points || blankChecks(p, q).some((ok) => !ok);
 }
-function hasInput(e) {
-  return e.choice != null || !!(e.text && e.text.trim()) || (e.blanks || []).some((v) => v && v.trim()) || !!e.locked;
+// Text that is still just the starter code doesn't count as an answer.
+function wroteSomething(q, text) {
+  const t = (text || '').trim();
+  return !!t && !(q.starter && t === q.starter.trim());
+}
+function hasInput(e, q) {
+  return e.choice != null || wroteSomething(q, e.text) || (e.blanks || []).some((v) => v && v.trim()) || !!e.locked;
+}
+// What the answer box shows: the saved text, or the starter code until this person types.
+// (text === null means "reset to starter".)
+function boxText(p, q) {
+  const e = ent(p, q.id);
+  if (e.text != null) return e.text;
+  return q.starter && canEdit(p) ? q.starter : '';
 }
 function status(p, q) {
   const e = ent(p, q.id);
   if (e.flag === 'got') return 'done';
   if (e.flag === 'shaky' || e.flag === 'missed') return e.flag;
   if (e.revealed) return autoMissed(p, q) ? 'missed' : 'done';
-  return hasInput(e) ? 'started' : 'none';
+  return hasInput(e, q) ? 'started' : 'none';
 }
 function finished(p, q) { return ['done', 'shaky', 'missed'].includes(status(p, q)); }
 function matchesFilter(q) {
@@ -635,8 +648,9 @@ function questionHtml(q) {
     <h1 id="qh">${q.type === 'mc' ? 'Question ' + q.id : esc(q.title)}</h1>
     <p class="topic">${esc(q.topic)}</p>
     <div class="prose prompt">${q.promptHtml}</div>
+    ${examplesHtml(q)}
     ${q.type === 'mc' ? optionsHtml(q, revealed) : ''}
-    <div class="cols${pairCls}">${ps.map((p) => personCol(p, q, revealed)).join('')}</div>
+    <div class="cols${pairCls}${q.starter ? ' stack' : ''}">${ps.map((p) => personCol(p, q, revealed)).join('')}</div>
     ${revealed ? keyHtml(q) : revealBar(q)}
     ${revealed && q.type === 'written' ? `<h2 class="sub">Grade yourself against the checklist</h2><div class="cols${pairCls}">${ps.map((p) => gradeCol(p, q)).join('')}</div>` : ''}
     <footer class="qfoot">
@@ -695,8 +709,8 @@ function personCol(p, q, revealed) {
     else body += `<p class="hint">${settings.pair ? 'Pick a letter to lock it in.' : 'Click an option to lock it in.'}</p>`;
   } else {
     const ro = (!!e.locked && !revealed) || !mine;
-    body += `<label class="sr-only" for="ta-${p}">${name}'s answer</label>
-      <textarea id="ta-${p}" class="code" data-in="text" data-p="${p}" data-k="ta-${p}" spellcheck="false" autocapitalize="off" autocomplete="off"${ro ? ' readonly' : ''} placeholder="Write your answer here. Tab inserts 4 spaces; press Esc, then Tab, to leave the box.">${esc(e.text || '')}</textarea>`;
+    body += codeBoxHead(p, q, ro) + `<label class="sr-only" for="ta-${p}">${name}'s answer</label>
+      <textarea id="ta-${p}" class="code${q.starter ? ' editor' : ''}" data-in="text" data-p="${p}" data-k="ta-${p}" spellcheck="false" autocapitalize="off" autocomplete="off"${ro ? ' readonly' : ''} placeholder="${mine ? 'Write your answer here. Tab inserts 4 spaces; press Esc, then Tab, to leave the box.' : 'Nothing written yet.'}">${esc(boxText(p, q))}</textarea>`;
     if (q.blanks.length) body += blanksHtml(p, q, e, revealed, ro);
     if (!revealed && !mine) {
       body += `<p class="hint">${e.locked ? `${name} locked in.` : `${name} is answering on the other laptop.`}</p>`;
@@ -708,6 +722,27 @@ function personCol(p, q, revealed) {
   }
   body += flagsHtml(p, q);
   return `<section class="col${mine ? '' : ' remote'}" aria-label="${name}${mine ? '' : ' (other laptop)'}"><div class="colhead"><h2>${name}${mine ? '' : ' <span class="other">other laptop</span>'}</h2>${statusPill(p, q)}</div>${body}</section>`;
+}
+// LeetCode-style "Example 1 / Input / Output / Explanation" blocks.
+function examplesHtml(q) {
+  if (!q.examples || !q.examples.length) return '';
+  const items = q.examples.map((x, i) => `<div class="example">
+      <p class="exh">Example ${i + 1}</p>
+      <pre class="exbody"><b>Input:</b> ${esc(x.input)}
+<b>Output:</b> ${esc(x.output)}${x.explain ? `\n<b>Explanation:</b> ${esc(x.explain)}` : ''}</pre>
+    </div>`).join('');
+  return `<section class="examples" aria-label="Examples">${items}${q.starterNote ? `<p class="hint">${esc(q.starterNote)}</p>` : ''}</section>`;
+}
+// The bar above a code answer: language, and a way back to the starter code.
+function codeBoxHead(p, q, ro) {
+  if (!q.starter) return '';
+  let action = '';
+  if (canEdit(p) && !ro) {
+    action = ui.confirm === 'starter-' + p
+      ? `<span class="confirm"><span>Replace your code with the starter?</span><button type="button" class="btn sm danger" data-act="starter-yes" data-p="${p}">Replace</button><button type="button" class="btn sm" data-act="confirm-no" data-k="starter-${p}">Cancel</button></span>`
+      : `<button type="button" class="btn sm ghost" data-act="starter-reset" data-p="${p}" data-k="starter-${p}">Reset to starter</button>`;
+  }
+  return `<div class="codehead"><span class="lang">Java</span><span class="hint">${canEdit(p) ? 'Starter code: fill in the TODOs' : 'Their code'}</span>${action}</div>`;
 }
 function mcResult(p, q) {
   const e = ent(p, q.id);
@@ -969,7 +1004,7 @@ function questionLine(q) { return q.type === 'mc' ? plain(q.promptHtml).slice(0,
 function answerText(p, q) {
   const e = ent(p, q.id);
   if (q.type === 'mc') return e.choice != null ? LETTERS[e.choice] : '(no option chosen yet)';
-  let s = (e.text || '').replace(/\s+$/, '') || '(nothing written yet)';
+  let s = wroteSomething(q, e.text) ? e.text.replace(/\s+$/, '') : q.starter ? '(only the starter code so far)' : '(nothing written yet)';
   if (q.blanks.length) s += '\n' + q.blanks.map((b, i) => `${b.label}: ${(e.blanks || [])[i] || ''}`).join('\n');
   return s;
 }
@@ -1401,6 +1436,19 @@ const ACTIONS = {
   },
   'room-leave'() { leaveRoom(); render(); },
   'room-retry'() { if (room && !sync) startSync(); },
+  'starter-reset'(ev, t, p) {
+    const e = ent(p, cur().id);
+    if (e.text == null || e.text === cur().starter) { toast('Already the starter code.'); return; }
+    ui.confirm = 'starter-' + p;
+    render();
+  },
+  'starter-yes'(ev, t, p) {
+    patch(p, cur().id, { text: null }); // null = show the starter again
+    ui.confirm = null;
+    render();
+    const ta = $(`[data-k="ta-${p}"]`);
+    if (ta) ta.focus();
+  },
   export() { exportProgress(); },
   import() { $('#import-file').click(); },
   reset(ev, t, p) { ui.confirm = 'reset-' + p; render(); },
@@ -1545,6 +1593,12 @@ async function fetchOk(url, as) {
 }
 function prepQuestion(q, sec) {
   const out = Object.assign({}, q, { sec, blanks: q.blanks || [], rubric: q.rubric || [] });
+  const st = D.starters[q.id];
+  if (st && q.type === 'written') {
+    out.starter = st.starter;
+    out.examples = st.examples || [];
+    out.starterNote = st.note || '';
+  }
   // Sidebar label: written questions use their title; MC uses the topic (final) or the start of the prompt (review).
   out.label = q.type === 'written' ? q.title : sec === 'final' ? q.topic : plain(q.promptHtml).slice(0, 70);
   return out;
@@ -1616,6 +1670,8 @@ async function init() {
       fetchOk('questions.json', 'json'), fetchOk('plan.json', 'json'), fetchOk('study-guide.md', 'text'),
       fetchOk('review-questions.json', 'json'), fetchOk('review-plan.json', 'json'),
     ]);
+    // Starter code is optional: without it the coding boxes just start empty.
+    D.starters = await fetchOk('starters.json', 'json').catch(() => ({}));
     buildData(exam, plan, rExam, rPlan);
     buildGuide(md);
   } catch (err) {
