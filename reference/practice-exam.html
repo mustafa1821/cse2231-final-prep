@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSE 2231 Practice Final</title>
+<meta name="claude:search" content="A practice final exam for a second-semester software course on OSU components in Java. It has 32 graded multiple-choice questions and written problems on contracts, recursive-descent parsing, BL statements and programs, kernel implementations, code generation, the Java Collections Framework, I/O, trees, heaps and hashing, each with a hidden answer key. Styled like a printed exam booklet with a score tally.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study: calm, exam-room plain
+   IDEA a printed OSU exam booklet: scarlet cover band, numbered questions, blank work space, answer key folded under each
+   PICTURE the cover's point-breakdown bar (one segment per part) and the live multiple-choice scorecard
+   COLOUR white paper, ink #16181d, Ohio State scarlet #ba0c2f, grey #666 support; night: #121316 with #ff5a6e
+   TYPE IBM Plex Sans 700 + Plex Sans, Plex Mono for code
+   LAYOUT scarlet cover band with title left and point bar below; sticky part links; one 820px column of questions */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121316);--ink:light-dark(#16181d,#e9e9ec);--mute:light-dark(#5d6068,#a3a6ae);--red:light-dark(#ba0c2f,#ff5a6e);--line:light-dark(#d9dbe0,#2c2e34);--soft:light-dark(#f5f5f7,#1b1c20);--ok:light-dark(#1d7a3a,#5fd38a);--code:light-dark(#f6f6f8,#1a1b1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:820px;margin:0 auto}
+code,pre{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:14px}
+code{overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--code);border:1px solid var(--line);border-radius:6px;padding:12px 14px;line-height:1.45;margin:10px 0}
+pre code{overflow-wrap:normal}
+h2,h3{line-height:1.15;letter-spacing:-.01em;text-wrap:balance}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.cover{background:#ba0c2f;color:#fff}
+.cover .wrap{max-width:1040px}
+.cover h1{font-size:clamp(34px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px}
+.cover p{max-width:66ch;margin:0 0 6px;color:#ffe9ec}
+.bar{display:flex;height:46px;border-radius:6px;overflow:hidden;margin:26px 0 8px;background:#8e0a24}
+.bar a{display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-weight:700;font-size:14px;border-right:2px solid #ba0c2f;white-space:nowrap;overflow:hidden}
+.bar a:last-child{border-right:0}
+.bar a:hover,.bar a:focus-visible{filter:brightness(1.25);outline:none}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;color:#ffe9ec}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px 28px;margin-top:22px;font-size:15px}
+.rules div{border-top:1px solid #e9a0ad;padding-top:8px}
+</style>
+<header class="band cover">
+<div class="wrap">
+<h1>CSE 2231 practice final</h1>
+<p>Written in the style of Bucci's Midterm 1 and the homework and project problems. Weighted toward the second half of the course, with six recursive-descent questions. Do each question on paper before opening its answer.</p>
+<div class="bar" id="bar"></div>
+<div class="legend" id="legend"></div>
+<div class="rules">
+<div><b>396 points.</b> Multiple choice is 3 points each. Point values on the written parts follow Midterm 1.</div>
+<div><b>Grading habits.</b> Single return, <code style="color:#fff">this.</code> on every field, kernel methods only when asked, restore every parameter.</div>
+<div><b>Answer key.</b> The coding answers in C1 to C3, D, E, G and H were compiled and run against test cases, and the heap, BST and hashing answers were computed in code. C4 and C5 follow the BL parser project.</div>
+</div>
+</div>
+</header>
+
+<style>
+.nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .in{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);max-width:1240px;margin:0 auto;align-items:center}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;padding:8px 10px;border-radius:6px;white-space:nowrap}
+.nav a:hover,.nav a:focus-visible{background:var(--soft);outline:2px solid transparent}
+.nav button{flex:none;margin-left:auto;font:600 14px "IBM Plex Sans",sans-serif;padding:9px 14px;min-height:40px;border-radius:6px;border:1px solid var(--red);background:transparent;color:var(--red);cursor:pointer}
+.nav button:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+@media(max-width:900px){.nav{position:static}}
+</style>
+<nav class="nav"><div class="in"><a href="#mcq">A: Multiple choice</a><a href="#contracts">B: Contracts and tracing</a><a href="#parsing">C: Recursive-descent parsing</a><a href="#statement">D: Statement and Program recursion</a><a href="#kernels">E: Kernel implementations</a><a href="#codegen">F: Code generation and the VM</a><a href="#java">G: Java, JCF, and I/O</a><a href="#trees">H: Trees, heaps, BSTs, and hashing</a><button id="all" type="button">Show all answers</button></div></nav>
+
+<style>
+.part h2{font-size:clamp(26px,3.4vw,34px);margin:0 0 4px;color:var(--red)}
+.part h2 small{font-size:16px;color:var(--mute);font-weight:600;margin-left:6px;white-space:nowrap}
+.intro{color:var(--mute);margin:0 0 22px}
+.part:nth-of-type(even){background:var(--soft)}
+.mcl{list-style:none;counter-reset:m;padding:0;margin:0}
+.mc{counter-increment:m;padding:18px 0;border-top:1px solid var(--line)}
+.mc .qt::before{content:counter(m) ". ";font-weight:700;color:var(--red)}
+.opts{display:grid;gap:6px;margin-top:10px}
+.opt{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.opt b{flex:none;width:1.4em;color:var(--mute)}
+.opt:hover{border-color:var(--mute)}
+.opt:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.opt.right{border-color:var(--ok);box-shadow:inset 4px 0 0 var(--ok)}
+.opt.right b{color:var(--ok)}
+.opt.wrong{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red);opacity:.8}
+.score{position:sticky;top:58px;z-index:4;display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px}
+.score strong{font-size:22px;font-variant-numeric:tabular-nums}
+.dots{display:flex;flex-wrap:wrap;gap:4px}
+.dots i{width:12px;height:12px;border-radius:3px;background:var(--line)}
+.dots i.r{background:var(--ok)}.dots i.w{background:var(--red)}
+.score button{margin-left:auto;font:600 14px "IBM Plex Sans",sans-serif;min-height:40px;padding:8px 12px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+@media(max-width:900px){.score{position:static}}
+.q{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:18px clamp(14px,3vw,24px);margin:0 0 18px}
+.q header{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.q h3{font-size:20px;margin:0}
+.pts{flex:none;font-weight:700;color:var(--red);white-space:nowrap}
+.prompt ol{padding-left:1.4em}.prompt li{margin:4px 0}
+.work{height:28px;border-bottom:1px dashed var(--line);margin-bottom:12px}
+.ans summary{cursor:pointer;font-weight:600;color:var(--red);min-height:44px;display:flex;align-items:center;list-style:none}
+.ans summary::-webkit-details-marker{display:none}
+.ans summary::before{content:"+";display:inline-block;width:1.2em;font-weight:700}
+.ans[open] summary::before{content:"\2212"}
+.ans .key,.ans p{border-left:3px solid var(--ok);padding:4px 0 4px 14px;margin:4px 0 8px}
+.mc .ans summary{min-height:36px;font-size:15px}
+table.code{border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:14px;margin:8px 0}
+table.code th,table.code td{border:1px solid var(--line);padding:4px 12px;text-align:left}
+table.code td:first-child{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media print{.nav,.score,.opt{box-shadow:none}.nav,.score button,#all{display:none}.ans{display:none}.work{height:120px}.q{break-inside:avoid}}
+</style>
+<section class="band part" id="mcq"><div class="wrap">
+<h2>Part A: Multiple choice <small>96 points</small></h2>
+<p class="intro">Click an option to grade it. Every topic of the semester shows up here, most from the later units.</p>
+<div class="score" id="score"><span><strong id="sc">0 / 0</strong> correct</span><div class="dots" id="dots"></div><button id="reset" type="button">Reset</button></div>
+<ol class="mcl"><li class="mc" id="mc0" data-ans="1"><div class="qt">A method's contract says <code>@clears q</code>, where <code>q</code> is a <code>Queue&lt;Integer&gt;</code>. Which is true?</div><div class="opts"><button class="opt" data-q="0" data-i="0" type="button"><b>A</b><span>The incoming value of q is ignored and the outgoing value is described by @ensures</span></button><button class="opt" data-q="0" data-i="1" type="button"><b>B</b><span>The incoming value of q may be used, and q is &lt;&gt; when the method returns</span></button><button class="opt" data-q="0" data-i="2" type="button"><b>C</b><span>q must be &lt;&gt; when the method is called</span></button><button class="opt" data-q="0" data-i="3" type="button"><b>D</b><span>q is restored</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> <code>@clears</code>: the method can use the incoming value, and the outgoing value is the initial value, <code>&lt;&gt;</code> for a Queue. A is <code>@replaces</code>.</p></details></li><li class="mc" id="mc1" data-ans="1"><div class="qt">Consider <code>for all x: integer where (x &gt; 5 and x &lt; 3) (x = 100)</code>. This statement is:</div><div class="opts"><button class="opt" data-q="1" data-i="0" type="button"><b>A</b><span>false, because 100 is not between 3 and 5</span></button><button class="opt" data-q="1" data-i="1" type="button"><b>B</b><span>true, because no x satisfies the where-clause</span></button><button class="opt" data-q="1" data-i="2" type="button"><b>C</b><span>undefined</span></button><button class="opt" data-q="1" data-i="3" type="button"><b>D</b><span>true only when x = 100</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> No integer is both greater than 5 and less than 3, so the <code>for all</code> is <b>vacuously true</b>. Same idea as <code>smooth</code> with <code>s1 = &lt;7&gt;</code>.</p></details></li><li class="mc" id="mc2" data-ans="1"><div class="qt">In a kernel class, the <code>@convention</code> (representation invariant):</div><div class="opts"><button class="opt" data-q="2" data-i="0" type="button"><b>A</b><span>is computed by a private method and checked after every call</span></button><button class="opt" data-q="2" data-i="1" type="button"><b>B</b><span>must be made true by the constructor and every kernel method, and may be assumed true at the start of every kernel method</span></button><button class="opt" data-q="2" data-i="2" type="button"><b>C</b><span>describes how to interpret the fields as a mathematical value</span></button><button class="opt" data-q="2" data-i="3" type="button"><b>D</b><span>is part of the kernel interface the client reads</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> C describes the correspondence (abstraction function). The convention lives in the kernel class, not the interface, and no code computes it.</p></details></li><li class="mc" id="mc3" data-ans="1"><div class="qt">Using hash function h(x) = 2x − 9 and a hash table of size m = 5, which bucket does x = 2 go in?</div><div class="opts"><button class="opt" data-q="3" data-i="0" type="button"><b>A</b><span>−5</span></button><button class="opt" data-q="3" data-i="1" type="button"><b>B</b><span>0</span></button><button class="opt" data-q="3" data-i="2" type="button"><b>C</b><span>4</span></button><button class="opt" data-q="3" data-i="3" type="button"><b>D</b><span>1</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> h(2) = −5, and −5 mod 5 = 0. Java's <code>-5 % 5</code> is also 0 here, but for h = −4, <code>%</code> would give −4, an illegal index, which is why we use <code>mod</code>.</p></details></li><li class="mc" id="mc4" data-ans="2"><div class="qt">The keys 1, 2, 3, 4, 5, 6, 7 are inserted, in that order, into an empty binary search tree. What is its height?</div><div class="opts"><button class="opt" data-q="4" data-i="0" type="button"><b>A</b><span>3</span></button><button class="opt" data-q="4" data-i="1" type="button"><b>B</b><span>4</span></button><button class="opt" data-q="4" data-i="2" type="button"><b>C</b><span>7</span></button><button class="opt" data-q="4" data-i="3" type="button"><b>D</b><span>log 7</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Sorted input makes every new key a right child: a chain of 7 nodes, so height 7. Insertion order decides a BST's shape.</p></details></li><li class="mc" id="mc5" data-ans="0"><div class="qt">In the array embedding of a heap (index 0 is the root), what is the index of the parent of the node at index 9?</div><div class="opts"><button class="opt" data-q="5" data-i="0" type="button"><b>A</b><span>4</span></button><button class="opt" data-q="5" data-i="1" type="button"><b>B</b><span>5</span></button><button class="opt" data-q="5" data-i="2" type="button"><b>C</b><span>18</span></button><button class="opt" data-q="5" data-i="3" type="button"><b>D</b><span>19</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>A.</b> Parent = (i − 1) / 2 = 8 / 2 = 4. Children of i are at 2i + 1 and 2i + 2: node 4 has children 9 and 10.</p></details></li><li class="mc" id="mc6" data-ans="2"><div class="qt">Which statement about heapsort is true?</div><div class="opts"><button class="opt" data-q="6" data-i="0" type="button"><b>A</b><span>It runs in about n² time on already-sorted input</span></button><button class="opt" data-q="6" data-i="1" type="button"><b>B</b><span>Building the heap with heapify takes about n log n time, and the n removals take about n time</span></button><button class="opt" data-q="6" data-i="2" type="button"><b>C</b><span>It runs in about n log n time for every input</span></button><button class="opt" data-q="6" data-i="3" type="button"><b>D</b><span>It needs the tree to be heap ordered but not complete</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Heapify is about n; each of the n removals is a siftDown of about log n. Quicksort, not heapsort, has the n² worst case.</p></details></li><li class="mc" id="mc7" data-ans="1"><div class="qt">Why does <code>Queue2</code> keep a smart node (<code>preFront</code>) in front of the first real node?</div><div class="opts"><button class="opt" data-q="7" data-i="0" type="button"><b>A</b><span>So <code>length</code> can be computed without a field</span></button><button class="opt" data-q="7" data-i="1" type="button"><b>B</b><span>So <code>enqueue</code> and <code>dequeue</code> have no special case for an empty queue</span></button><button class="opt" data-q="7" data-i="2" type="button"><b>C</b><span>So the queue can be iterated in reverse</span></button><button class="opt" data-q="7" data-i="3" type="button"><b>D</b><span>So the Node class can be static</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> With a sentinel, <code>rear.next = p</code> always works, even when the queue is empty, because <code>rear</code> then points to the smart node.</p></details></li><li class="mc" id="mc8" data-ans="2"><div class="qt">Inside <code>for (T x : c) { ... }</code>, which is allowed by the course discipline?</div><div class="opts"><button class="opt" data-q="8" data-i="0" type="button"><b>A</b><span><code>c.add(x)</code></span></button><button class="opt" data-q="8" data-i="1" type="button"><b>B</b><span><code>x.clear()</code></span></button><button class="opt" data-q="8" data-i="2" type="button"><b>C</b><span><code>String s = x.toString();</code></span></button><button class="opt" data-q="8" data-i="3" type="button"><b>D</b><span><code>c.length()</code></span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Only calls on x that restore x. No call on c at all, not even one that restores c, and no change to x (Midterm 1, 1.10).</p></details></li><li class="mc" id="mc9" data-ans="2"><div class="qt">How many BLOCK nodes are in the abstract syntax tree of this single statement (not inside any block)?<pre>IF random THEN
+    move
+ELSE
+    WHILE true DO
+        skip
+    END WHILE
+END IF</pre></div><div class="opts"><button class="opt" data-q="9" data-i="0" type="button"><b>A</b><span>1</span></button><button class="opt" data-q="9" data-i="1" type="button"><b>B</b><span>2</span></button><button class="opt" data-q="9" data-i="2" type="button"><b>C</b><span>3</span></button><button class="opt" data-q="9" data-i="3" type="button"><b>D</b><span>4</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> IF_ELSE has two BLOCK children (THEN and ELSE). The WHILE inside the ELSE block has its own BLOCK child. 2 + 1 = 3.</p></details></li><li class="mc" id="mc10" data-ans="1"><div class="qt">After <code>Condition c = s.disassembleWhile(b);</code> what is the value of <code>s</code>?</div><div class="opts"><button class="opt" data-q="10" data-i="0" type="button"><b>A</b><span>unchanged: still the WHILE statement</span></button><button class="opt" data-q="10" data-i="1" type="button"><b>B</b><span>an empty BLOCK</span></button><button class="opt" data-q="10" data-i="2" type="button"><b>C</b><span>the body block of the WHILE</span></button><button class="opt" data-q="10" data-i="3" type="button"><b>D</b><span>a CALL statement</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Disassemble methods clear <code>this</code>: s becomes an empty BLOCK, and b receives the body.</p></details></li><li class="mc" id="mc11" data-ans="1"><div class="qt">Why does <code>Program2.swapBody(b)</code> use three <code>transferFrom</code> calls instead of <code>Statement t = this.body; this.body = b; b = t;</code>?</div><div class="opts"><button class="opt" data-q="11" data-i="0" type="button"><b>A</b><span>transferFrom is faster than assignment</span></button><button class="opt" data-q="11" data-i="1" type="button"><b>B</b><span>Assigning to the parameter b does not change the caller's variable, and this.body would become an alias of the caller's object</span></button><button class="opt" data-q="11" data-i="2" type="button"><b>C</b><span>The assignment version does not compile</span></button><button class="opt" data-q="11" data-i="3" type="button"><b>D</b><span>transferFrom checks the convention</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Java passes references by value. Reassigning <code>b</code> changes only the local copy, and after <code>this.body = b</code> the program and the caller share one object.</p></details></li><li class="mc" id="mc12" data-ans="1"><div class="qt">A context-free grammar is ambiguous if:</div><div class="opts"><button class="opt" data-q="12" data-i="0" type="button"><b>A</b><span>some string in its language has more than one derivation</span></button><button class="opt" data-q="12" data-i="1" type="button"><b>B</b><span>some string in its language has more than one derivation tree</span></button><button class="opt" data-q="12" data-i="2" type="button"><b>C</b><span>it has more than one start symbol</span></button><button class="opt" data-q="12" data-i="3" type="button"><b>D</b><span>it contains left recursion</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Every string with more than one rewrite step has many derivations (different orders). Ambiguity means more than one <b>tree</b>.</p></details></li><li class="mc" id="mc13" data-ans="0"><div class="qt">Why can't the rule <code>expr → expr add-op term</code> be coded directly as a recursive-descent method?</div><div class="opts"><button class="opt" data-q="13" data-i="0" type="button"><b>A</b><span>valueOfExpr would call itself first without consuming anything, recursing forever</span></button><button class="opt" data-q="13" data-i="1" type="button"><b>B</b><span>add-op is a terminal symbol</span></button><button class="opt" data-q="13" data-i="2" type="button"><b>C</b><span>Recursive descent cannot handle precedence</span></button><button class="opt" data-q="13" data-i="3" type="button"><b>D</b><span>The rule is ambiguous</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>A.</b> Left recursion. Rewrite it as <code>expr → term { add-op term }</code> and use a while loop.</p></details></li><li class="mc" id="mc14" data-ans="0"><div class="qt">In <code>valueOfExpr</code> for <code>expr → term { add-op term }</code>, why is the loop a <code>while</code> and not an <code>if</code>?</div><div class="opts"><button class="opt" data-q="14" data-i="0" type="button"><b>A</b><span><code>{ }</code> means zero or more repetitions</span></button><button class="opt" data-q="14" data-i="1" type="button"><b>B</b><span><code>{ }</code> means optional (zero or one)</span></button><button class="opt" data-q="14" data-i="2" type="button"><b>C</b><span>To make + bind tighter than *</span></button><button class="opt" data-q="14" data-i="3" type="button"><b>D</b><span>To consume the sentinel</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>A.</b> <code>{ }</code> is zero or more, so a while. <code>[ ]</code> (optional) would be an if.</p></details></li><li class="mc" id="mc15" data-ans="1"><div class="qt">In the boolean evaluator, a student writes <code>value = valueOfBoolExpr(tokens) &amp;&amp; valueOfBoolExpr(tokens);</code>. What goes wrong?</div><div class="opts"><button class="opt" data-q="15" data-i="0" type="button"><b>A</b><span>Nothing; && evaluates both sides</span></button><button class="opt" data-q="15" data-i="1" type="button"><b>B</b><span>When the left side is false, the right side is never called, so its tokens are never consumed</span></button><button class="opt" data-q="15" data-i="2" type="button"><b>C</b><span>It does not compile</span></button><button class="opt" data-q="15" data-i="3" type="button"><b>D</b><span>The result is negated</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Java short-circuits <code>&amp;&amp;</code> and <code>||</code>. A parser must always consume its input, so evaluate both into variables first.</p></details></li><li class="mc" id="mc16" data-ans="2"><div class="qt"><code>parseBlock</code> is reading <code>move turnleft END IF ...</code>. Which token makes it stop, and what happens to that token?</div><div class="opts"><button class="opt" data-q="16" data-i="0" type="button"><b>A</b><span><code>turnleft</code>; it is dequeued</span></button><button class="opt" data-q="16" data-i="1" type="button"><b>B</b><span><code>END</code>; it is dequeued and checked</span></button><button class="opt" data-q="16" data-i="2" type="button"><b>C</b><span><code>END</code>; it is left in the queue for the caller</span></button><button class="opt" data-q="16" data-i="3" type="button"><b>D</b><span><code>IF</code>; it starts a new statement</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> END cannot start a statement, so the loop ends. parseBlock only peeks at it; parseIf (the caller) dequeues and checks it.</p></details></li><li class="mc" id="mc17" data-ans="2"><div class="qt">How many entries (slots) does the code generator produce for this whole program body, including HALT?<pre>WHILE true DO
+    move
+END WHILE</pre></div><div class="opts"><button class="opt" data-q="17" data-i="0" type="button"><b>A</b><span>4</span></button><button class="opt" data-q="17" data-i="1" type="button"><b>B</b><span>5</span></button><button class="opt" data-q="17" data-i="2" type="button"><b>C</b><span>6</span></button><button class="opt" data-q="17" data-i="3" type="button"><b>D</b><span>7</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> JUMP_IF_NOT_TRUE + address (2), MOVE (1), JUMP + address (2), HALT (1) = 6.</p></details></li><li class="mc" id="mc18" data-ans="1"><div class="qt">The VM is at a <code>JUMP_IF_NOT_NEXT_IS_WALL</code> at address 10, and the cell ahead is a wall. The next address examined is:</div><div class="opts"><button class="opt" data-q="18" data-i="0" type="button"><b>A</b><span>the address stored at 11</span></button><button class="opt" data-q="18" data-i="1" type="button"><b>B</b><span>12</span></button><button class="opt" data-q="18" data-i="2" type="button"><b>C</b><span>11</span></button><button class="opt" data-q="18" data-i="3" type="button"><b>D</b><span>0</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> The condition is true, so JUMP_IF_NOT does not jump: skip the opcode and its address slot, pc + 2 = 12.</p></details></li><li class="mc" id="mc19" data-ans="2"><div class="qt">Which of these may NOT appear in a Java interface (as used in this course)?</div><div class="opts"><button class="opt" data-q="19" data-i="0" type="button"><b>A</b><span>a static final constant</span></button><button class="opt" data-q="19" data-i="1" type="button"><b>B</b><span>an instance method header</span></button><button class="opt" data-q="19" data-i="2" type="button"><b>C</b><span>an instance variable</span></button><button class="opt" data-q="19" data-i="3" type="button"><b>D</b><span>an extends clause naming two interfaces</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Interfaces have no instance variables and no constructors. They can extend several interfaces.</p></details></li><li class="mc" id="mc20" data-ans="1"><div class="qt">A kernel interface's methods should be minimal, functionally complete, and powerful enough to:</div><div class="opts"><button class="opt" data-q="20" data-i="0" type="button"><b>A</b><span>implement every secondary method in constant time</span></button><button class="opt" data-q="20" data-i="1" type="button"><b>B</b><span>check every kernel method's precondition and implement equals and toString</span></button><button class="opt" data-q="20" data-i="2" type="button"><b>C</b><span>replace the Standard methods</span></button><button class="opt" data-q="20" data-i="3" type="button"><b>D</b><span>avoid any need for an iterator</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Example: Queue's <code>length</code> lets a client check <code>dequeue</code>'s <code>this /= &lt;&gt;</code>.</p></details></li><li class="mc" id="mc21" data-ans="1"><div class="qt">A class declares <code>public boolean equals(Queue&lt;T&gt; q)</code>. What happens when a HashSet compares two of these queues?</div><div class="opts"><button class="opt" data-q="21" data-i="0" type="button"><b>A</b><span>It calls this method</span></button><button class="opt" data-q="21" data-i="1" type="button"><b>B</b><span>It calls Object's equals(Object), comparing references, because this method overloads instead of overriding</span></button><button class="opt" data-q="21" data-i="2" type="button"><b>C</b><span>It does not compile</span></button><button class="opt" data-q="21" data-i="3" type="button"><b>D</b><span>It throws ClassCastException</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> The parameter must be exactly <code>Object</code> to override. HashSet calls <code>equals(Object)</code>.</p></details></li><li class="mc" id="mc22" data-ans="1"><div class="qt">Why does <code>equals</code> check <code>obj instanceof Queue&lt;?&gt;</code> rather than <code>obj instanceof Queue&lt;T&gt;</code>?</div><div class="opts"><button class="opt" data-q="22" data-i="0" type="button"><b>A</b><span>T might be a primitive</span></button><button class="opt" data-q="22" data-i="1" type="button"><b>B</b><span>Type erasure: generic type arguments don't exist at run time, so Queue&lt;T&gt; can't be checked</span></button><button class="opt" data-q="22" data-i="2" type="button"><b>C</b><span><code>&lt;?&gt;</code> is faster</span></button><button class="opt" data-q="22" data-i="3" type="button"><b>D</b><span>To allow null</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> At run time a Queue&lt;String&gt; and a Queue&lt;Integer&gt; are both just Queue.</p></details></li><li class="mc" id="mc23" data-ans="1"><div class="qt">Which rule must every correct <code>hashCode</code> follow?</div><div class="opts"><button class="opt" data-q="23" data-i="0" type="button"><b>A</b><span>Unequal objects must have different hash codes</span></button><button class="opt" data-q="23" data-i="1" type="button"><b>B</b><span>If x.equals(y), then x.hashCode() == y.hashCode()</span></button><button class="opt" data-q="23" data-i="2" type="button"><b>C</b><span>The hash code must be non-negative</span></button><button class="opt" data-q="23" data-i="3" type="button"><b>D</b><span>It must use every field</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Collisions between unequal objects are allowed. Equal objects must hash alike.</p></details></li><li class="mc" id="mc24" data-ans="2"><div class="qt"><code>java.util.Map&lt;String, Integer&gt; m</code> holds {("a", 1)}. What does <code>m.put("a", 5)</code> do?</div><div class="opts"><button class="opt" data-q="24" data-i="0" type="button"><b>A</b><span>Violates a precondition</span></button><button class="opt" data-q="24" data-i="1" type="button"><b>B</b><span>Throws an exception</span></button><button class="opt" data-q="24" data-i="2" type="button"><b>C</b><span>Replaces the value with 5 and returns 1</span></button><button class="opt" data-q="24" data-i="3" type="button"><b>D</b><span>Adds a second pair ("a", 5)</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Java's put adds or replaces and returns the old value (or null). OSU's add would require the key to be absent.</p></details></li><li class="mc" id="mc25" data-ans="1"><div class="qt"><code>List&lt;Integer&gt; nums = List.of(1, 2, 3); nums.add(4);</code> What happens?</div><div class="opts"><button class="opt" data-q="25" data-i="0" type="button"><b>A</b><span>nums becomes [1, 2, 3, 4]</span></button><button class="opt" data-q="25" data-i="1" type="button"><b>B</b><span>UnsupportedOperationException: add is an optional operation this list does not support</span></button><button class="opt" data-q="25" data-i="2" type="button"><b>C</b><span>Compile error</span></button><button class="opt" data-q="25" data-i="3" type="button"><b>D</b><span>ConcurrentModificationException</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Optional operations: an implementation may refuse them. List.of returns an unmodifiable list.</p></details></li><li class="mc" id="mc26" data-ans="2"><div class="qt">You put NaturalNumber objects in a <code>java.util.HashSet</code>, then call <code>increment()</code> on one while it is still in the set. What is the problem?</div><div class="opts"><button class="opt" data-q="26" data-i="0" type="button"><b>A</b><span>None</span></button><button class="opt" data-q="26" data-i="1" type="button"><b>B</b><span>The set's size changes</span></button><button class="opt" data-q="26" data-i="2" type="button"><b>C</b><span>The element now sits in the bucket for its old hash code, so contains may no longer find it</span></button><button class="opt" data-q="26" data-i="3" type="button"><b>D</b><span>increment throws an exception</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> Remove it (it.remove()), change it, then re-add it, as in HW 35's incrementAll.</p></details></li><li class="mc" id="mc27" data-ans="2"><div class="qt">Which exception must be caught or declared with throws?</div><div class="opts"><button class="opt" data-q="27" data-i="0" type="button"><b>A</b><span>NumberFormatException</span></button><button class="opt" data-q="27" data-i="1" type="button"><b>B</b><span>NullPointerException</span></button><button class="opt" data-q="27" data-i="2" type="button"><b>C</b><span>IOException</span></button><button class="opt" data-q="27" data-i="3" type="button"><b>D</b><span>IndexOutOfBoundsException</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> IOException is checked. The others extend RuntimeException (unchecked).</p></details></li><li class="mc" id="mc28" data-ans="1"><div class="qt">A program writes a file with a <code>PrintWriter</code>, and the disk fills up halfway. What happens?</div><div class="opts"><button class="opt" data-q="28" data-i="0" type="button"><b>A</b><span>println throws IOException</span></button><button class="opt" data-q="28" data-i="1" type="button"><b>B</b><span>Nothing visible unless the program calls checkError(), which returns true</span></button><button class="opt" data-q="28" data-i="2" type="button"><b>C</b><span>The program crashes</span></button><button class="opt" data-q="28" data-i="3" type="button"><b>D</b><span>close() throws IOException</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> PrintWriter never throws. It records the error for checkError().</p></details></li><li class="mc" id="mc29" data-ans="0"><div class="qt"><pre>class Counter {
+    private static int total = 0;
+    private int mine = 0;
+    void bump() { total++; this.mine++; }
+}
+Counter a = new Counter(), b = new Counter();
+a.bump(); a.bump(); b.bump();</pre>After these calls, total and b.mine are:</div><div class="opts"><button class="opt" data-q="29" data-i="0" type="button"><b>A</b><span>3 and 1</span></button><button class="opt" data-q="29" data-i="1" type="button"><b>B</b><span>2 and 1</span></button><button class="opt" data-q="29" data-i="2" type="button"><b>C</b><span>1 and 1</span></button><button class="opt" data-q="29" data-i="3" type="button"><b>D</b><span>3 and 3</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>A.</b> One static <code>total</code> shared by all objects (3 bumps). Each object has its own <code>mine</code>; b bumped once.</p></details></li><li class="mc" id="mc30" data-ans="2"><div class="qt"><code>final Queue&lt;Integer&gt; q = new Queue1L&lt;&gt;();</code> Which line does NOT compile?</div><div class="opts"><button class="opt" data-q="30" data-i="0" type="button"><b>A</b><span><code>q.enqueue(3);</code></span></button><button class="opt" data-q="30" data-i="1" type="button"><b>B</b><span><code>q.clear();</code></span></button><button class="opt" data-q="30" data-i="2" type="button"><b>C</b><span><code>q = new Queue1L&lt;&gt;();</code></span></button><button class="opt" data-q="30" data-i="3" type="button"><b>D</b><span><code>int n = q.length();</code></span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>C.</b> final fixes the reference, not the object. The object can still change.</p></details></li><li class="mc" id="mc31" data-ans="1"><div class="qt">Inside the nested iterator class <code>List2Iterator</code>, what does <code>List2.this</code> refer to?</div><div class="opts"><button class="opt" data-q="31" data-i="0" type="button"><b>A</b><span>The iterator object</span></button><button class="opt" data-q="31" data-i="1" type="button"><b>B</b><span>The List2 object that created the iterator</span></button><button class="opt" data-q="31" data-i="2" type="button"><b>C</b><span>The List2 class itself (static)</span></button><button class="opt" data-q="31" data-i="3" type="button"><b>D</b><span>The current node</span></button></div>
+<details class="ans"><summary>Answer</summary><p><b>B.</b> Plain <code>this</code> is the iterator. The qualified <code>List2.this</code> is the enclosing List2 instance.</p></details></li></ol>
+</div></section>
+
+<section class="band part" id="contracts"><div class="wrap"><h2>Part B: Contracts and tracing <small>32 points</small></h2><p class="intro">Same format as Midterm 1, Question 2.</p><article class="q" id="B1"><header><h3>B1. Reading a contract</h3><span class="pts">16 pts</span></header>
+<div class="prompt">Consider this contract:<pre><code>/**
+ * @updates q
+ * @requires |q| &gt; 0  and  x is in entries(q)
+ * @ensures  there exists a, b: string of T
+ *             (#q = a * &lt;x&gt; * b  and
+ *              q = &lt;x&gt; * a * b  and
+ *              moveUp = |a|)
+ */
+public static &lt;T&gt; int moveUp(Queue&lt;T&gt; q, T x) {...}</code></pre><ol type='a'><li>(6 points) Valid or Invalid? (i) q = &lt;&gt;, x = 4 &nbsp; (ii) q = &lt;3, 8, 5, 1&gt;, x = 5 &nbsp; (iii) q = &lt;4, 7, 4&gt;, x = 4</li><li>(6 points) Complete the tracing table: before the call q = &lt;3, 8, 5, 1&gt;, x = 5, k = 99; then <code>k = moveUp(q, x);</code>. Give q, x, k after.</li><li>(2 points) Give the values of a and b you used.</li><li>(2 points) For case (iii), is the outcome of the call fully determined by the contract? Explain.</li></ol></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><ol type='a'><li>(i) <b>Invalid</b>: |q| &gt; 0 fails. (ii) <b>Valid</b>. (iii) <b>Valid</b>: nothing forbids duplicates.</li><li>q = &lt;5, 3, 8, 1&gt;, x = 5 (restores), k = 2.</li><li>a = &lt;3, 8&gt;, b = &lt;1&gt;.</li><li>No. Both a = &lt;&gt;, b = &lt;7, 4&gt; and a = &lt;4, 7&gt;, b = &lt;&gt; satisfy the ensures, so the result could be q = &lt;4, 7, 4&gt; with moveUp = 0, or q = &lt;4, 4, 7&gt; with moveUp = 2. The contract is <b>non-deterministic</b> when x appears more than once. Adding <code>|q| = |entries(q)|</code> to the requires would fix it.</li></ol></div></details></article><article class="q" id="B2"><header><h3>B2. SortingMachine tracing</h3><span class="pts">8 pts</span></header>
+<div class="prompt">Assume <code>IntegerGE</code> orders integers by ≥ (largest first). Fill in the value of <code>sm</code> (and x, y) after each line, using the course punctuation.<pre><code>SortingMachine&lt;Integer&gt; sm = new SortingMachine1L&lt;&gt;(new IntegerGE());
+sm.add(3);
+sm.add(-1);
+sm.add(7);
+sm.add(3);
+sm.changeToExtractionMode();
+int x = sm.removeFirst();
+int y = sm.removeFirst();</code></pre></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>sm = (true, &gt;=, {})
+sm = (true, &gt;=, {3})
+sm = (true, &gt;=, {3, -1})
+sm = (true, &gt;=, {3, -1, 7})
+sm = (true, &gt;=, {3, -1, 7, 3})        a multiset: 3 appears twice
+sm = (false, &gt;=, {3, -1, 7, 3})
+x = 7,  sm = (false, &gt;=, {3, -1, 3})
+y = 3,  sm = (false, &gt;=, {-1, 3})</code></pre>The order inside { } does not matter; the duplicate 3 does.</div></details></article><article class="q" id="B3"><header><h3>B3. Draw the abstract syntax tree</h3><span class="pts">8 pts</span></header>
+<div class="prompt">Draw the AST for this BL block (the body of a program):<pre><code>move
+WHILE next-is-empty DO
+    IF next-is-enemy THEN
+        infect
+    END IF
+    hop
+END WHILE</code></pre></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>BLOCK
+|-- CALL move
+`-- WHILE next-is-empty
+    `-- BLOCK
+        |-- IF next-is-enemy
+        |   `-- BLOCK
+        |       `-- CALL infect
+        `-- CALL hop</code></pre>Every IF and WHILE gets a BLOCK child, even when it holds one statement. A user-defined call (hop) is drawn exactly like a primitive one.</div></details></article></div></section><section class="band part" id="parsing"><div class="wrap"><h2>Part C: Recursive-descent parsing <small>82 points</small></h2><p class="intro">He confirmed a question like these will be on the final. Write each answer on paper first, then compare.</p><article class="q" id="C1"><header><h3>C1. Add an exponent operator</h3><span class="pts">16 pts</span></header>
+<div class="prompt">Extend the arithmetic evaluator with <code>^</code> (exponent), which binds tighter than * and / and groups <b>right to left</b> (2^3^2 = 2^9 = 512):<pre><code>expr      -&gt; term { add-op term }
+term      -&gt; factor { mult-op factor }
+factor    -&gt; base [ ^ factor ]
+base      -&gt; ( expr ) | digit-seq
+digit-seq -&gt; digit { digit }</code></pre><code>valueOfExpr</code> and <code>valueOfTerm</code> are given (term now calls valueOfFactor). <code>source</code> is a StringBuilder whose expression is a <b>proper prefix</b>. Write <code>valueOfFactor</code>, <code>valueOfBase</code>, and <code>valueOfDigitSeq</code>. Exponents are non-negative; do not use Math.pow.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>private static int valueOfFactor(StringBuilder source) {
+    int value = valueOfBase(source);
+    if (source.charAt(0) == &#x27;^&#x27;) {            // [ ^ factor ] is optional: if
+        source.deleteCharAt(0);
+        int exponent = valueOfFactor(source); // recursion on the RIGHT = right grouping
+        int result = 1;
+        for (int i = 0; i &lt; exponent; i++) {
+            result = result * value;
+        }
+        value = result;
+    }
+    return value;
+}
+
+private static int valueOfBase(StringBuilder source) {
+    int value;
+    if (source.charAt(0) == &#x27;(&#x27;) {
+        source.deleteCharAt(0);
+        value = valueOfExpr(source);
+        source.deleteCharAt(0);               // )
+    } else {
+        value = valueOfDigitSeq(source);
+    }
+    return value;
+}
+
+private static int valueOfDigitSeq(StringBuilder source) {
+    int value = 0;
+    while (Character.isDigit(source.charAt(0))) {
+        value = value * 10 + Character.digit(source.charAt(0), 10);
+        source.deleteCharAt(0);
+    }
+    return value;
+}</code></pre>Checked by running: 2^3^2 = 512, 2*3^2+1 = 19, (1+2)^2 = 9, 10-2^3-1 = 1, 5^0 = 1. Right grouping comes from the rule <code>factor → base [ ^ factor ]</code>: the recursive call is on the right. A while loop like <code>term</code>'s would group left: (2^3)^2 = 64, which is wrong.</div></details></article><article class="q" id="C2"><header><h3>C2. Boolean expressions with precedence</h3><span class="pts">16 pts</span></header>
+<div class="prompt">Tokens arrive in a <code>Queue&lt;String&gt;</code> that ends with <code>"### END OF INPUT ###"</code>, so <code>front()</code> is always safe. NOT binds tightest, then AND, then OR:<pre><code>bool-expr   -&gt; bool-term { OR bool-term }
+bool-term   -&gt; bool-factor { AND bool-factor }
+bool-factor -&gt; T | F | NOT bool-factor | ( bool-expr )</code></pre>Write all three methods. Each one @updates tokens, requires its construct to be a prefix of tokens, and returns its value.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static boolean valueOfBoolExpr(Queue&lt;String&gt; tokens) {
+    boolean value = valueOfBoolTerm(tokens);
+    while (tokens.front().equals(&quot;OR&quot;)) {
+        tokens.dequeue();
+        boolean next = valueOfBoolTerm(tokens);   // ALWAYS evaluate: consumes tokens
+        value = value || next;
+    }
+    return value;
+}
+
+private static boolean valueOfBoolTerm(Queue&lt;String&gt; tokens) {
+    boolean value = valueOfBoolFactor(tokens);
+    while (tokens.front().equals(&quot;AND&quot;)) {
+        tokens.dequeue();
+        boolean next = valueOfBoolFactor(tokens);
+        value = value &amp;&amp; next;
+    }
+    return value;
+}
+
+private static boolean valueOfBoolFactor(Queue&lt;String&gt; tokens) {
+    boolean value;
+    String first = tokens.dequeue();
+    if (first.equals(&quot;T&quot;)) {
+        value = true;
+    } else if (first.equals(&quot;F&quot;)) {
+        value = false;
+    } else if (first.equals(&quot;NOT&quot;)) {
+        value = !valueOfBoolFactor(tokens);
+    } else {                                      // first was &quot;(&quot;
+        value = valueOfBoolExpr(tokens);
+        tokens.dequeue();                         // &quot;)&quot;
+    }
+    return value;
+}</code></pre>Checked by running: <code>T OR F AND F</code> = true, <code>( T OR F ) AND F</code> = false, <code>NOT ( T AND T ) OR F</code> = false, and <code>F AND NOT F AND T</code> = false with every token consumed. Writing <code>value = value || valueOfBoolTerm(tokens)</code> would skip the call when value is already true and leave tokens behind.</div></details></article><article class="q" id="C3"><header><h3>C3. Sum of a nested list</h3><span class="pts">12 pts</span></header>
+<div class="prompt">Write <code>valueOfItem</code> for this grammar over characters (source is a StringBuilder with the item as a proper prefix). It returns the sum of all numbers; for example <code>(1,(2,3),4)</code> gives 10 and <code>42</code> gives 42. You may use <code>valueOfDigitSeq</code> from C1.<pre><code>item -&gt; digit-seq | ( item { , item } )</code></pre></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static int valueOfItem(StringBuilder source) {
+    int value;
+    if (source.charAt(0) == &#x27;(&#x27;) {
+        source.deleteCharAt(0);                 // (
+        value = valueOfItem(source);
+        while (source.charAt(0) == &#x27;,&#x27;) {
+            source.deleteCharAt(0);             // ,
+            value = value + valueOfItem(source);
+        }
+        source.deleteCharAt(0);                 // )
+    } else {
+        value = valueOfDigitSeq(source);
+    }
+    return value;
+}</code></pre>Checked by running on <code>(1,(2,3),4)</code> (10), <code>42</code> (42), and <code>((((7))),(1,1))</code> (9). The choice (<code>|</code>) is an if on the first character; <code>{ , item }</code> is a while on the comma.</div></details></article><article class="q" id="C4"><header><h3>C4. BL parser: parseWhile and parseBlock</h3><span class="pts">16 pts</span></header>
+<div class="prompt">Using the BL grammar (<code>while → WHILE condition DO block END WHILE</code>, <code>block → { statement }</code>), write the bodies of <code>parseWhile(Queue&lt;String&gt; tokens, Statement s)</code> (requires: the front token is WHILE; replaces s) and the instance method <code>parseBlock(Queue&lt;String&gt; tokens)</code> (replaces this). Report errors with <code>Reporter.assertElseFatalError</code>. You may use <code>parseCondition(String)</code>, <code>Tokenizer.isCondition</code>, and <code>Tokenizer.isIdentifier</code>.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>private static void parseWhile(Queue&lt;String&gt; tokens, Statement s) {
+    tokens.dequeue();                                    // WHILE
+    String cond = tokens.dequeue();
+    Reporter.assertElseFatalError(Tokenizer.isCondition(cond),
+            &quot;Error: expected a condition, found: &quot; + cond);
+    Condition c = parseCondition(cond);
+    String doKw = tokens.dequeue();
+    Reporter.assertElseFatalError(doKw.equals(&quot;DO&quot;),
+            &quot;Error: expected DO, found: &quot; + doKw);
+    Statement body = s.newInstance();
+    body.parseBlock(tokens);
+    String end = tokens.dequeue();
+    Reporter.assertElseFatalError(end.equals(&quot;END&quot;),
+            &quot;Error: expected END, found: &quot; + end);
+    String endWhile = tokens.dequeue();
+    Reporter.assertElseFatalError(endWhile.equals(&quot;WHILE&quot;),
+            &quot;Error: expected WHILE, found: &quot; + endWhile);
+    s.assembleWhile(c, body);
+}
+
+public void parseBlock(Queue&lt;String&gt; tokens) {
+    this.clear();
+    String front = tokens.front();
+    while (front.equals(&quot;IF&quot;) || front.equals(&quot;WHILE&quot;)
+            || Tokenizer.isIdentifier(front)) {
+        Statement statement = this.newInstance();
+        statement.parse(tokens);
+        this.addToBlock(this.lengthOfBlock(), statement);
+        front = tokens.front();
+    }
+}</code></pre>Grading points to check in your answer: the condition is checked with isCondition <b>before</b> parseCondition (its precondition); every keyword is checked right after it is dequeued; parseBlock peeks and never dequeues the token that stops it; the new statement is added at the end (<code>lengthOfBlock()</code>).</div></details></article><article class="q" id="C5"><header><h3>C5. BL parser: parseInstruction</h3><span class="pts">12 pts</span></header>
+<div class="prompt">Write <code>private static String parseInstruction(Queue&lt;String&gt; tokens, Statement body)</code> for <code>instruction → INSTRUCTION identifier IS block END identifier</code>. It replaces body with the instruction's block and returns the name. Check: the name is an identifier, it is not one of the five primitives, and the name after END matches.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>private static String parseInstruction(Queue&lt;String&gt; tokens, Statement body) {
+    tokens.dequeue();                                    // INSTRUCTION
+    String name = tokens.dequeue();
+    Reporter.assertElseFatalError(Tokenizer.isIdentifier(name),
+            &quot;Error: invalid instruction name: &quot; + name);
+    Reporter.assertElseFatalError(!name.equals(&quot;move&quot;)
+            &amp;&amp; !name.equals(&quot;turnleft&quot;) &amp;&amp; !name.equals(&quot;turnright&quot;)
+            &amp;&amp; !name.equals(&quot;infect&quot;) &amp;&amp; !name.equals(&quot;skip&quot;),
+            &quot;Error: instruction name is a primitive: &quot; + name);
+    String is = tokens.dequeue();
+    Reporter.assertElseFatalError(is.equals(&quot;IS&quot;),
+            &quot;Error: expected IS, found: &quot; + is);
+    body.parseBlock(tokens);
+    String end = tokens.dequeue();
+    Reporter.assertElseFatalError(end.equals(&quot;END&quot;),
+            &quot;Error: expected END, found: &quot; + end);
+    String endName = tokens.dequeue();
+    Reporter.assertElseFatalError(endName.equals(name),
+            &quot;Error: END &quot; + endName + &quot; does not match &quot; + name);
+    return name;
+}</code></pre>The duplicate-name check belongs in <code>Program.parse</code> (it needs the context): <code>Reporter.assertElseFatalError(!context.hasKey(name), ...)</code> before <code>context.add</code>.</div></details></article><article class="q" id="C6"><header><h3>C6. Grammar short answers</h3><span class="pts">10 pts</span></header>
+<div class="prompt">Grammar G1: <code>list → [ ] | [ items ]</code>, <code>items → item | item , items</code>, <code>item → digit | list</code>, <code>digit → 0 | 1 | … | 9</code>.<ol type='a'><li>Which are in the language of G1: <code>[]</code>, <code>[1,]</code>, <code>[[2],3]</code>, <code>[1,2,[]]</code>, <code>[12]</code>?</li><li>Grammar G2: <code>E → E - E | digit</code>. Show that G2 is ambiguous using <code>5-2-1</code>, and give the value each tree computes.</li><li>Rewrite G2 so it is unambiguous, groups left to right, and is ready for recursive descent.</li></ol></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><ol type='a'><li>In: <code>[]</code>, <code>[[2],3]</code>, <code>[1,2,[]]</code>. Not in: <code>[1,]</code> (a comma must be followed by an item) and <code>[12]</code> (an item is one digit).</li><li>Tree 1: root E → E - E with the left E → E - E covering 5-2 and the right E → 1: (5−2)−1 = <b>2</b>. Tree 2: root's left E → 5 and the right E → E - E covering 2-1: 5−(2−1) = <b>4</b>. Two derivation trees for one string, so G2 is ambiguous.</li><li><code>E → digit { - digit }</code> (EBNF, coded with a while loop). The equivalent BNF form <code>E → E - digit | digit</code> is also unambiguous but left-recursive, so it is not ready for recursive descent.</li></ol></div></details></article></div></section><section class="band part" id="statement"><div class="wrap"><h2>Part D: Statement and Program recursion <small>28 points</small></h2><p class="intro">Like the Statement/Program homeworks and renameInstruction. Use kernel methods only, and restore every parameter.</p><article class="q" id="D1"><header><h3>D1. Nesting depth of a Statement</h3><span class="pts">14 pts</span></header>
+<div class="prompt">Write <code>public static int depth(Statement s)</code>, which @restores s and returns how deeply IF/WHILE/IF_ELSE statements nest in s. A CALL has depth 0; an empty BLOCK has depth 0; a BLOCK's depth is the largest depth of its children; an IF or WHILE is 1 + the depth of its block; an IF_ELSE is 1 + the larger of its two blocks' depths.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static int depth(Statement s) {
+    int result = 0;
+    switch (s.kind()) {
+        case BLOCK: {
+            for (int i = 0; i &lt; s.lengthOfBlock(); i++) {
+                Statement child = s.removeFromBlock(i);
+                int d = depth(child);
+                if (d &gt; result) {
+                    result = d;
+                }
+                s.addToBlock(i, child);
+            }
+            break;
+        }
+        case IF: {
+            Statement b = s.newInstance();
+            Statement.Condition c = s.disassembleIf(b);
+            result = 1 + depth(b);
+            s.assembleIf(c, b);
+            break;
+        }
+        case IF_ELSE: {
+            Statement b1 = s.newInstance();
+            Statement b2 = s.newInstance();
+            Statement.Condition c = s.disassembleIfElse(b1, b2);
+            result = 1 + Math.max(depth(b1), depth(b2));
+            s.assembleIfElse(c, b1, b2);
+            break;
+        }
+        case WHILE: {
+            Statement b = s.newInstance();
+            Statement.Condition c = s.disassembleWhile(b);
+            result = 1 + depth(b);
+            s.assembleWhile(c, b);
+            break;
+        }
+        default: {          // CALL
+            break;
+        }
+    }
+    return result;
+}</code></pre>Checked by running on a WHILE containing an IF_ELSE whose THEN block holds an IF (depth 3), and s was unchanged afterward. Common mistakes: forgetting to reassemble (s is left as an empty BLOCK), and removing child i then adding it back at a different index.</div></details></article><article class="q" id="D2"><header><h3>D2. Count calls in a whole Program</h3><span class="pts">14 pts</span></header>
+<div class="prompt">Write <code>countCallsTo(Statement s, String name)</code> (@restores s; returns how many CALL statements in s call <code>name</code>), then <code>countCallsTo(Program p, String name)</code> (@restores p), which counts calls in the program body <b>and</b> in every instruction body in the context.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static int countCallsTo(Statement s, String name) {
+    int count = 0;
+    switch (s.kind()) {
+        case BLOCK: {
+            for (int i = 0; i &lt; s.lengthOfBlock(); i++) {
+                Statement child = s.removeFromBlock(i);
+                count += countCallsTo(child, name);
+                s.addToBlock(i, child);
+            }
+            break;
+        }
+        case IF: {
+            Statement b = s.newInstance();
+            Statement.Condition c = s.disassembleIf(b);
+            count = countCallsTo(b, name);
+            s.assembleIf(c, b);
+            break;
+        }
+        case IF_ELSE: {
+            Statement b1 = s.newInstance();
+            Statement b2 = s.newInstance();
+            Statement.Condition c = s.disassembleIfElse(b1, b2);
+            count = countCallsTo(b1, name) + countCallsTo(b2, name);
+            s.assembleIfElse(c, b1, b2);
+            break;
+        }
+        case WHILE: {
+            Statement b = s.newInstance();
+            Statement.Condition c = s.disassembleWhile(b);
+            count = countCallsTo(b, name);
+            s.assembleWhile(c, b);
+            break;
+        }
+        case CALL: {
+            String called = s.disassembleCall();
+            if (called.equals(name)) {
+                count = 1;
+            }
+            s.assembleCall(called);
+            break;
+        }
+        default: {
+            break;
+        }
+    }
+    return count;
+}
+
+public static int countCallsTo(Program p, String name) {
+    int count = 0;
+    Map&lt;String, Statement&gt; ctxt = p.newContext();
+    p.swapContext(ctxt);
+    Map&lt;String, Statement&gt; temp = ctxt.newInstance();
+    while (ctxt.size() &gt; 0) {
+        Map.Pair&lt;String, Statement&gt; pair = ctxt.removeAny();
+        count += countCallsTo(pair.value(), name);
+        temp.add(pair.key(), pair.value());
+    }
+    ctxt.transferFrom(temp);
+    p.swapContext(ctxt);
+
+    Statement body = p.newBody();
+    p.swapBody(body);
+    count += countCallsTo(body, name);
+    p.swapBody(body);
+    return count;
+}</code></pre>Checked by running. Note the pattern from renameInstruction: you cannot loop over a Map with an index, so removeAny into a temp map, then transferFrom back. Swap the context back in before you return, or p loses all its instructions.</div></details></article></div></section><section class="band part" id="kernels"><div class="wrap"><h2>Part E: Kernel implementations <small>42 points</small></h2><p class="intro">Like Midterm 1 Questions 3 and 4, but with linked nodes. Write <code>this.</code> on every field.</p><article class="q" id="E1"><header><h3>E1. Queue3: linked, no smart node</h3><span class="pts">20 pts</span></header>
+<div class="prompt">A Queue kernel is represented with <code>private Node front; private Node rear; private int length;</code> where Node has <code>T data; Node next;</code>. There is <b>no</b> smart node.<ol type='a'><li>(4 points) Write the convention.</li><li>(4 points) Write the correspondence.</li><li>(6 points) Write <code>enqueue(T x)</code>.</li><li>(6 points) Write <code>dequeue()</code>.</li></ol></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><ol type='a'><li><b>Convention:</b> length ≥ 0; if length = 0 then front = null and rear = null; if length &gt; 0 then front and rear are not null, following next from front reaches exactly length nodes, the last of which is rear, and rear.next = null.</li><li><b>Correspondence:</b> this = &lt;front.data, front.next.data, …, rear.data&gt; (the data in the length nodes from front to rear, in order); this = &lt;&gt; when length = 0.</li></ol><pre><code>public final void enqueue(T x) {
+    Node p = new Node();
+    p.data = x;
+    p.next = null;
+    if (this.length == 0) {
+        this.front = p;              // special case: no smart node to hang it on
+    } else {
+        this.rear.next = p;
+    }
+    this.rear = p;
+    this.length++;
+}
+
+public final T dequeue() {
+    T result = this.front.data;
+    this.front = this.front.next;
+    this.length--;
+    if (this.length == 0) {
+        this.rear = null;            // keep the convention: both null when empty
+    }
+    return result;
+}</code></pre>Checked by running with a convention check after every call. Compare with Queue2: the smart node is exactly what removes both special cases.</div></details></article><article class="q" id="E2"><header><h3>E2. WaitingLine on a Queue</h3><span class="pts">16 pts</span></header>
+<div class="prompt"><code>WaitingLine2&lt;T&gt;</code> is represented by <code>private Queue&lt;T&gt; entries;</code>. The model is a string of T with no duplicates.<ol type='a'><li>(3 points) Convention and correspondence.</li><li>(5 points) Write <code>addToLine(T x)</code> (requires x is not in the line).</li><li>(8 points) Write the kernel method <code>isInLine(T x)</code>, which returns whether x is in this. Use only Queue methods on <code>this.entries</code>, restore it, and use a single return.</li></ol></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><ol type='a'><li><b>Convention:</b> <code>this.entries</code> has no duplicate entries (|entries| = |entries(entries)|). <b>Correspondence:</b> this = this.entries.</li></ol><pre><code>public final void addToLine(T x) {
+    assert x != null : &quot;Violation of: x is not null&quot;;
+    this.entries.enqueue(x);
+}
+
+public final boolean isInLine(T x) {
+    boolean found = false;
+    int n = this.entries.length();
+    for (int i = 0; i &lt; n; i++) {
+        T y = this.entries.dequeue();
+        if (y.equals(x)) {
+            found = true;
+        }
+        this.entries.enqueue(y);         // rotate the whole way around
+    }
+    return found;
+}</code></pre>Rotating exactly <code>length()</code> times puts the queue back in its original order, even when x is found early. Do not stop at the first match unless you finish rotating, or you break the order (and the correspondence).</div></details></article><article class="q" id="E3"><header><h3>E3. Short answer: layered vs. linked</h3><span class="pts">6 pts</span></header>
+<div class="prompt">List3 adds <code>retreat</code> to List2 using doubly-linked nodes. (a) Why does List3 keep a smart node at <b>both</b> ends? (b) If you instead implemented retreat as a secondary (layered) method using only List kernel methods, what is its running time, and why?</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">(a) With a smart node at each end, every real node has a non-null previous and next, so insert, remove, advance, and retreat need no special cases at the ends. (b) About n (linear). The kernel has no way to move left, so a layered retreat has to <code>moveToStart</code> and then advance <code>|left| − 1</code> times. The linked List3 does it in constant time by following <code>previous</code>.</div></details></article></div></section><section class="band part" id="codegen"><div class="wrap"><h2>Part F: Code generation and the VM <small>22 points</small></h2><p class="intro">Like the BL code-generator project.</p><article class="q" id="F1"><header><h3>F1. Generate the code</h3><span class="pts">14 pts</span></header>
+<div class="prompt">Show the compiled code (address and entry) for this program. Instruction calls are inlined (no CALL in the output). Conditional jumps use <code>JUMP_IF_NOT_&lt;condition&gt;</code>; the unconditional jump is <code>JUMP</code>; the program ends with <code>HALT</code>.<pre><code>PROGRAM P IS
+  INSTRUCTION jump IS
+    move
+    move
+  END jump
+BEGIN
+  WHILE next-is-empty DO
+    jump
+  END WHILE
+  IF next-is-enemy THEN
+    infect
+  ELSE
+    turnleft
+  END IF
+END P</code></pre></div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><div class='scroll'><table class='code'><tr><th>Address</th><th>Entry</th></tr><tr><td>0</td><td>JUMP_IF_NOT_NEXT_IS_EMPTY</td></tr><tr><td>1</td><td>6</td></tr><tr><td>2</td><td>MOVE</td></tr><tr><td>3</td><td>MOVE</td></tr><tr><td>4</td><td>JUMP</td></tr><tr><td>5</td><td>0</td></tr><tr><td>6</td><td>JUMP_IF_NOT_NEXT_IS_ENEMY</td></tr><tr><td>7</td><td>11</td></tr><tr><td>8</td><td>INFECT</td></tr><tr><td>9</td><td>JUMP</td></tr><tr><td>10</td><td>12</td></tr><tr><td>11</td><td>TURNLEFT</td></tr><tr><td>12</td><td>HALT</td></tr></table></div>How to get the jump targets: emit a dummy address, keep its index, and patch it once the code after it is generated. The WHILE's exit target (6) is the first slot after its JUMP back; the IF_ELSE's JUMP_IF_NOT goes to the start of the ELSE (11); the JUMP at the end of the THEN goes past the ELSE (12).</div></details></article><article class="q" id="F2"><header><h3>F2. Trace the VM</h3><span class="pts">8 pts</span></header>
+<div class="prompt">Using the code from F1, what does <code>nextPrimitiveInstructionAddress</code> return when the VM starts at the given pc and the cell ahead is as stated? (a) pc = 0, EMPTY &nbsp;(b) pc = 0, ENEMY &nbsp;(c) pc = 0, WALL &nbsp;(d) pc = 4, EMPTY</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">(a) <b>2</b>: the condition is true, so no jump; MOVE at 2 is primitive. (b) <b>8</b>: the condition is false, jump to 6; at 6 next-is-enemy is true, so continue to 8 (INFECT). (c) <b>11</b>: 0 jumps to 6; at 6 the cell is not an enemy, jump to 11 (TURNLEFT). (d) <b>2</b>: JUMP to 0, and next-is-empty is true, so 2. It keeps going through jumps until it lands on a primitive (MOVE, TURNLEFT, TURNRIGHT, INFECT, SKIP, HALT).</div></details></article></div></section><section class="band part" id="java"><div class="wrap"><h2>Part G: Java, JCF, and I/O <small>50 points</small></h2><p class="intro">Like the common-methods, JCF, and Java I/O homeworks.</p><article class="q" id="G1"><header><h3>G1. equals and hashCode</h3><span class="pts">12 pts</span></header>
+<div class="prompt"><code>Card</code> has fields <code>private final String suit; private final int rank;</code>. Write <code>equals</code> (single return, checks null, alias, and class) and a consistent <code>hashCode</code>.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>@Override
+public final boolean equals(Object obj) {
+    boolean result;
+    if (obj == this) {
+        result = true;
+    } else if (obj == null || !(obj instanceof Card)) {
+        result = false;
+    } else {
+        Card other = (Card) obj;
+        result = this.suit.equals(other.suit) &amp;&amp; this.rank == other.rank;
+    }
+    return result;
+}
+
+@Override
+public final int hashCode() {
+    return 31 * this.suit.hashCode() + this.rank;
+}</code></pre>Checked by running. Both methods use exactly the same fields, so equal cards always get equal hash codes.</div></details></article><article class="q" id="G2"><header><h3>G2. Invert a Map with the JCF</h3><span class="pts">12 pts</span></header>
+<div class="prompt">Write <code>public static Map&lt;Integer, Set&lt;String&gt;&gt; invert(Map&lt;String, Integer&gt; m)</code> (java.util), which returns a new map from each value to the set of keys that had it. m must not change. Example: {a=1, b=2, c=1} gives {1=[a, c], 2=[b]}.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static Map&lt;Integer, Set&lt;String&gt;&gt; invert(Map&lt;String, Integer&gt; m) {
+    Map&lt;Integer, Set&lt;String&gt;&gt; result = new HashMap&lt;&gt;();
+    for (Map.Entry&lt;String, Integer&gt; e : m.entrySet()) {
+        Integer v = e.getValue();
+        if (!result.containsKey(v)) {
+            result.put(v, new HashSet&lt;&gt;());
+        }
+        result.get(v).add(e.getKey());
+    }
+    return result;
+}</code></pre>Checked by running. Iterating the entrySet view and only reading from it is fine. Changing m inside the loop (other than through the iterator's remove) would throw ConcurrentModificationException.</div></details></article><article class="q" id="G3"><header><h3>G3. Java I/O with error handling</h3><span class="pts">12 pts</span></header>
+<div class="prompt">Write <code>public static int countLinesContaining(String fileName, String word)</code> using <code>BufferedReader</code> and <code>FileReader</code>. Return the number of lines that contain <code>word</code>, or −1 if the file can't be opened or read. Print an error message to System.err in each failure case. Use a single return and close the reader.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static int countLinesContaining(String fileName, String word) {
+    int count = 0;
+    BufferedReader in = null;
+    try {
+        in = new BufferedReader(new FileReader(fileName));
+    } catch (IOException e) {
+        System.err.println(&quot;Error opening file: &quot; + fileName);
+        count = -1;
+    }
+    if (in != null) {
+        try {
+            String line = in.readLine();
+            while (line != null) {
+                if (line.contains(word)) {
+                    count++;
+                }
+                line = in.readLine();
+            }
+        } catch (IOException e) {
+            System.err.println(&quot;Error reading file&quot;);
+            count = -1;
+        }
+        try {
+            in.close();
+        } catch (IOException e) {
+            System.err.println(&quot;Error closing file&quot;);
+        }
+    }
+    return count;
+}</code></pre>Checked by running on a temp file and on a missing file. One try/catch per step (open, read, close) is the course style, so each message says what actually failed. readLine returns null at end of file.</div></details></article><article class="q" id="G4"><header><h3>G4. Static vs. instance</h3><span class="pts">6 pts</span></header>
+<div class="prompt"><pre><code>public class Ticket {
+    private static int nextId = 1;
+    private final int id;
+    public Ticket() { this.id = nextId; nextId++; }
+    public int id() { return this.id; }
+    public static int issued() { return nextId - 1; }
+}</code></pre>After <code>Ticket a = new Ticket(), b = new Ticket(), c = new Ticket();</code> what are <code>a.id()</code>, <code>c.id()</code>, and <code>Ticket.issued()</code>? Could <code>issued()</code> use <code>this.id</code>? Why or why not?</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">a.id() = 1, c.id() = 3, Ticket.issued() = 3 (checked by running). No: a static method belongs to the class, not to an object, so there is no <code>this</code>.</div></details></article><article class="q" id="G5"><header><h3>G5. OSU components vs. the JCF</h3><span class="pts">8 pts</span></header>
+<div class="prompt">Give the JCF behaviour, and the OSU components behaviour, for each: (a) removing from an empty queue or list; (b) adding a key that is already in a map; (c) calling a method the implementation does not want to support; (d) what <code>==</code> does on two objects.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">(a) JCF: an exception (for example <code>remove()</code> throws NoSuchElementException; <code>poll()</code> returns null). OSU: a precondition violation; the client is responsible, and behaviour is undefined (assert in tests). (b) JCF <code>put</code> replaces and returns the old value. OSU <code>add</code> requires the key is not already there. (c) JCF: optional operation, throws UnsupportedOperationException. OSU: no optional operations; every method in the interface works. (d) Both: compares references (is it the same object), never values. Use equals for values.</div></details></article></div></section><section class="band part" id="trees"><div class="wrap"><h2>Part H: Trees, heaps, BSTs, and hashing <small>44 points</small></h2><p class="intro">Earlier material, briefly. These come straight from the homeworks.</p><article class="q" id="H1"><header><h3>H1. Count leaves of a BinaryTree</h3><span class="pts">10 pts</span></header>
+<div class="prompt">Write <code>public static &lt;T&gt; int countLeaves(BinaryTree&lt;T&gt; t)</code> (@restores t) using kernel methods only and a single return. A leaf is a node with two empty subtrees.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static &lt;T&gt; int countLeaves(BinaryTree&lt;T&gt; t) {
+    int count = 0;
+    if (t.size() &gt; 0) {
+        BinaryTree&lt;T&gt; left = t.newInstance();
+        BinaryTree&lt;T&gt; right = t.newInstance();
+        T root = t.disassemble(left, right);
+        if (left.size() == 0 &amp;&amp; right.size() == 0) {
+            count = 1;
+        } else {
+            count = countLeaves(left) + countLeaves(right);
+        }
+        t.assemble(root, left, right);
+    }
+    return count;
+}</code></pre>Checked by running. The usual Midterm 1 mistakes: forgetting <code>t.assemble</code> (t is left empty) and using <code>t.height()</code> or <code>t.root()</code> when the question says kernel methods only.</div></details></article><article class="q" id="H2"><header><h3>H2. Heap operations</h3><span class="pts">10 pts</span></header>
+<div class="prompt">(a) The heap (≤ order) in array form is [2, 5, 3, 9, 6, 4, 8]. Show the array after one <code>removeFirst</code>, and after a second one. (b) Show the result of <code>heapify</code> (bottom-up, ≤ order) on [9, 4, 7, 1, 8, 2, 3].</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">(a) First: returns 2. Move the last entry (8) to the root and siftDown: swap with the smaller child 3, then with 4. Result <b>[3, 5, 4, 9, 6, 8]</b>. Second: returns 3. Move 8 to the root: swap with 4, stop (8 has no children). Result <b>[4, 5, 8, 9, 6]</b>.<br>(b) Heapify the subtrees from the bottom: index 2 (7 with children 2, 3) becomes 2; index 1 (4 with children 1, 8) becomes 1, and 4 sinks; then the root 9 sinks: swap with 1, then with 4. Result <b>[1, 4, 2, 9, 8, 7, 3]</b>. (Both checked by running.)</div></details></article><article class="q" id="H3"><header><h3>H3. BST insert and remove</h3><span class="pts">10 pts</span></header>
+<div class="prompt">(a) Insert 50, 30, 70, 20, 40, 60, 80, 35, 45, 65 (in that order) into an empty BST. Draw it. (b) Remove 30 (replace it with the smallest key in its right subtree). (c) From the original tree, remove the root 50 the same way. What is the height after (c)?</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>(a)            50
+           /        \
+         30          70
+        /  \        /  \
+      20    40     60    80
+           /  \      \
+         35    45     65
+
+(b) remove 30: smallest in its right subtree is 35
+               50
+           /        \
+         35          70
+        /  \        /  \
+      20    40     60    80
+              \      \
+               45     65
+
+(c) remove 50: smallest in its right subtree is 60
+               60
+           /        \
+         30          70
+        /  \        /  \
+      20    40     65    80
+           /  \
+         35    45</code></pre>Height after (c): <b>4</b> (60, 30, 40, 35). Note that 60's right child 65 moves up to replace 60 in 70's left subtree; this is what removeSmallest does.</div></details></article><article class="q" id="H4"><header><h3>H4. Hashing by hand</h3><span class="pts">6 pts</span></header>
+<div class="prompt">Hash table with 7 buckets, hash(x) = x, bucket = hash mod 7 (mathematical mod, always 0 to 6). Which bucket does each go in: 17, −4, 22, 35, −13, 9? Which two keys would Java's <code>%</code> place wrongly?</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key">17 → 3, −4 → 3, 22 → 1, 35 → 0, −13 → 1, 9 → 2. Java gives <code>-4 % 7 = -4</code> and <code>-13 % 7 = -6</code>, both illegal indexes. The fix: <code>int r = a % b; if (r &lt; 0) { r = r + b; }</code>. 17 and −4 collide in bucket 3, as do 22 and −13 in bucket 1.</div></details></article><article class="q" id="H5"><header><h3>H5. Sum a Tree</h3><span class="pts">8 pts</span></header>
+<div class="prompt">Write <code>public static int sum(Tree&lt;Integer&gt; t)</code> (@restores t) for the general Tree component (a root and a sequence of subtrees). An empty tree sums to 0.</div><div class="work" aria-hidden="true"></div>
+<details class="ans"><summary>Show answer</summary><div class="key"><pre><code>public static int sum(Tree&lt;Integer&gt; t) {
+    int total = 0;
+    if (t.size() &gt; 0) {
+        Sequence&lt;Tree&lt;Integer&gt;&gt; children = t.newSequenceOfTree();
+        int root = t.disassemble(children);
+        total = root;
+        for (int i = 0; i &lt; children.length(); i++) {
+            total += sum(children.entry(i));
+        }
+        t.assemble(root, children);
+    }
+    return total;
+}</code></pre>Checked by running. Same shape as the BinaryTree methods, but with a loop over the sequence of children. <code>children.entry(i)</code> returns a reference, which is fine here because sum restores it.</div></details></article></div></section>
+
+<footer class="band foot"><div class="wrap">Still missing: the TA sample final and answer key, and slides after lecture 25. Send them and this exam gets updated to match their style.</div></footer>
+
+<script>
+{
+const parts=[['A','#mcq',96,'Multiple choice']];
+document.querySelectorAll('section.part:not(#mcq)').forEach(s=>{const h=s.querySelector('h2');const t=h.firstChild.textContent.trim();const pts=+h.querySelector('small').textContent.split(' ')[0];parts.push([t.split(':')[0].replace('Part ',''),'#'+s.id,pts,t.split(': ')[1]]);});
+const tot=parts.reduce((a,p)=>a+p[2],0);
+const bar=document.getElementById('bar');
+bar.innerHTML=parts.map(p=>`<a href="${p[1]}" style="width:${(p[2]/tot*100).toFixed(2)}%" title="${p[3]}: ${p[2]} points">${p[0]}</a>`).join('');
+document.getElementById('legend').innerHTML=parts.map(p=>`<span><b>${p[0]}</b> ${p[3]} (${p[2]})</span>`).join('');
+const n=32;const st=new Array(n).fill(0);
+let saved=null;try{saved=JSON.parse(localStorage.getItem('sw2-final-mc')||'null')}catch(e){}
+const dots=document.getElementById('dots');dots.innerHTML=Array.from({length:n},(_,i)=>`<i id="d${i}"></i>`).join('');
+const render=()=>{let r=0,a=0;st.forEach((v,i)=>{const d=document.getElementById('d'+i);d.className=v===1?'r':v===2?'w':'';if(v){a++;if(v===1)r++;}});document.getElementById('sc').textContent=r+' / '+a;try{localStorage.setItem('sw2-final-mc',JSON.stringify(sel))}catch(e){}};
+const sel=new Array(n).fill(-1);
+const pick=(q,i)=>{const li=document.getElementById('mc'+q);const ans=+li.dataset.ans;sel[q]=i;li.querySelectorAll('.opt').forEach(b=>{const j=+b.dataset.i;b.classList.toggle('right',j===ans);b.classList.toggle('wrong',j===i&&i!==ans);});st[q]=i===ans?1:2;li.querySelector('.ans').open=true;};
+document.querySelectorAll('.opt').forEach(b=>b.addEventListener('click',()=>{pick(+b.dataset.q,+b.dataset.i);render();}));
+if(Array.isArray(saved)&&saved.length===n)saved.forEach((v,q)=>{if(v>=0)pick(q,v)});
+render();
+document.getElementById('reset').addEventListener('click',()=>{sel.fill(-1);st.fill(0);document.querySelectorAll('.opt').forEach(b=>b.classList.remove('right','wrong'));document.querySelectorAll('.mc .ans').forEach(d=>d.open=false);render();});
+let shown=false;const all=document.getElementById('all');
+all.addEventListener('click',()=>{shown=!shown;document.querySelectorAll('details.ans').forEach(d=>d.open=shown);all.textContent=shown?'Hide all answers':'Show all answers';});
+}
+</script>
+</body>
+</html>

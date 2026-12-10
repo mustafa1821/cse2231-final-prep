@@ -1,0 +1,1385 @@
+{
+ "title": "CSE 2231 Practice Final",
+ "version": 1,
+ "totalPoints": 396,
+ "totalMinutes": 428,
+ "parts": [
+  {
+   "id": "A",
+   "slug": "mcq",
+   "title": "Multiple choice",
+   "intro": "3 points each. Every topic of the semester, weighted toward the later units."
+  },
+  {
+   "id": "B",
+   "slug": "contracts",
+   "title": "Contracts and tracing",
+   "intro": "Same format as Midterm 1, Question 2."
+  },
+  {
+   "id": "C",
+   "slug": "parsing",
+   "title": "Recursive-descent parsing",
+   "intro": "He confirmed a question like these will be on the final. Write each answer on paper first, then compare."
+  },
+  {
+   "id": "D",
+   "slug": "statement",
+   "title": "Statement and Program recursion",
+   "intro": "Like the Statement/Program homeworks and renameInstruction. Use kernel methods only, and restore every parameter."
+  },
+  {
+   "id": "E",
+   "slug": "kernels",
+   "title": "Kernel implementations",
+   "intro": "Like Midterm 1 Questions 3 and 4, but with linked nodes. Write <code>this.</code> on every field."
+  },
+  {
+   "id": "F",
+   "slug": "codegen",
+   "title": "Code generation and the VM",
+   "intro": "Like the BL code-generator project."
+  },
+  {
+   "id": "G",
+   "slug": "java",
+   "title": "Java, JCF, and I/O",
+   "intro": "Like the common-methods, JCF, and Java I/O homeworks."
+  },
+  {
+   "id": "H",
+   "slug": "trees",
+   "title": "Trees, heaps, BSTs, and hashing",
+   "intro": "Earlier material, briefly. These come straight from the homeworks."
+  }
+ ],
+ "questions": [
+  {
+   "id": "A1",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Contracts",
+   "guideSection": "1. Reading contracts",
+   "promptHtml": "A method's contract says <code>@clears q</code>, where <code>q</code> is a <code>Queue&lt;Integer&gt;</code>. Which is true?",
+   "options": [
+    "The incoming value of q is ignored and the outgoing value is described by @ensures",
+    "The incoming value of q may be used, and q is &lt;&gt; when the method returns",
+    "q must be &lt;&gt; when the method is called",
+    "q is restored"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "<code>@clears</code>: the method can use the incoming value, and the outgoing value is the initial value, <code>&lt;&gt;</code> for a Queue. A is <code>@replaces</code>."
+  },
+  {
+   "id": "A2",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Contracts",
+   "guideSection": "1. Reading contracts",
+   "promptHtml": "Consider <code>for all x: integer where (x &gt; 5 and x &lt; 3) (x = 100)</code>. This statement is:",
+   "options": [
+    "false, because 100 is not between 3 and 5",
+    "true, because no x satisfies the where-clause",
+    "undefined",
+    "true only when x = 100"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "No integer is both greater than 5 and less than 3, so the <code>for all</code> is <b>vacuously true</b>. Same idea as <code>smooth</code> with <code>s1 = &lt;7&gt;</code>."
+  },
+  {
+   "id": "A3",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Kernel implementations",
+   "guideSection": "4. Kernel implementations",
+   "promptHtml": "In a kernel class, the <code>@convention</code> (representation invariant):",
+   "options": [
+    "is computed by a private method and checked after every call",
+    "must be made true by the constructor and every kernel method, and may be assumed true at the start of every kernel method",
+    "describes how to interpret the fields as a mathematical value",
+    "is part of the kernel interface the client reads"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "C describes the correspondence (abstraction function). The convention lives in the kernel class, not the interface, and no code computes it."
+  },
+  {
+   "id": "A4",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Hashing",
+   "guideSection": "5. Hashing",
+   "promptHtml": "Using hash function h(x) = 2x − 9 and a hash table of size m = 5, which bucket does x = 2 go in?",
+   "options": [
+    "−5",
+    "0",
+    "4",
+    "1"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "h(2) = −5, and −5 mod 5 = 0. Java's <code>-5 % 5</code> is also 0 here, but for h = −4, <code>%</code> would give −4, an illegal index, which is why we use <code>mod</code>."
+  },
+  {
+   "id": "A5",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "BinaryTree and BST",
+   "guideSection": "6. Binary trees and binary search trees",
+   "promptHtml": "The keys 1, 2, 3, 4, 5, 6, 7 are inserted, in that order, into an empty binary search tree. What is its height?",
+   "options": [
+    "3",
+    "4",
+    "7",
+    "log 7"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Sorted input makes every new key a right child: a chain of 7 nodes, so height 7. Insertion order decides a BST's shape."
+  },
+  {
+   "id": "A6",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Sorting and heaps",
+   "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
+   "promptHtml": "In the array embedding of a heap (index 0 is the root), what is the index of the parent of the node at index 9?",
+   "options": [
+    "4",
+    "5",
+    "18",
+    "19"
+   ],
+   "answerIndex": 0,
+   "explanationHtml": "Parent = (i − 1) / 2 = 8 / 2 = 4. Children of i are at 2i + 1 and 2i + 2: node 4 has children 9 and 10."
+  },
+  {
+   "id": "A7",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Sorting and heaps",
+   "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
+   "promptHtml": "Which statement about heapsort is true?",
+   "options": [
+    "It runs in about n² time on already-sorted input",
+    "Building the heap with heapify takes about n log n time, and the n removals take about n time",
+    "It runs in about n log n time for every input",
+    "It needs the tree to be heap ordered but not complete"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Heapify is about n; each of the n removals is a siftDown of about log n. Quicksort, not heapsort, has the n² worst case."
+  },
+  {
+   "id": "A8",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Linked structures",
+   "guideSection": "8. Linked data structures",
+   "promptHtml": "Why does <code>Queue2</code> keep a smart node (<code>preFront</code>) in front of the first real node?",
+   "options": [
+    "So <code>length</code> can be computed without a field",
+    "So <code>enqueue</code> and <code>dequeue</code> have no special case for an empty queue",
+    "So the queue can be iterated in reverse",
+    "So the Node class can be static"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "With a sentinel, <code>rear.next = p</code> always works, even when the queue is empty, because <code>rear</code> then points to the smart node."
+  },
+  {
+   "id": "A9",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Iterators and aliasing",
+   "guideSection": "9. Standard methods, aliasing, and iterators",
+   "promptHtml": "Inside <code>for (T x : c) { ... }</code>, which is allowed by the course discipline?",
+   "options": [
+    "<code>c.add(x)</code>",
+    "<code>x.clear()</code>",
+    "<code>String s = x.toString();</code>",
+    "<code>c.length()</code>"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Only calls on x that restore x. No call on c at all, not even one that restores c, and no change to x (Midterm 1, 1.10)."
+  },
+  {
+   "id": "A10",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "How many BLOCK nodes are in the abstract syntax tree of this single statement (not inside any block)?<pre>IF random THEN\n    move\nELSE\n    WHILE true DO\n        skip\n    END WHILE\nEND IF</pre>",
+   "options": [
+    "1",
+    "2",
+    "3",
+    "4"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "IF_ELSE has two BLOCK children (THEN and ELSE). The WHILE inside the ELSE block has its own BLOCK child. 2 + 1 = 3."
+  },
+  {
+   "id": "A11",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "After <code>Condition c = s.disassembleWhile(b);</code> what is the value of <code>s</code>?",
+   "options": [
+    "unchanged: still the WHILE statement",
+    "an empty BLOCK",
+    "the body block of the WHILE",
+    "a CALL statement"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Disassemble methods clear <code>this</code>: s becomes an empty BLOCK, and b receives the body."
+  },
+  {
+   "id": "A12",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "Why does <code>Program2.swapBody(b)</code> use three <code>transferFrom</code> calls instead of <code>Statement t = this.body; this.body = b; b = t;</code>?",
+   "options": [
+    "transferFrom is faster than assignment",
+    "Assigning to the parameter b does not change the caller's variable, and this.body would become an alias of the caller's object",
+    "The assignment version does not compile",
+    "transferFrom checks the convention"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Java passes references by value. Reassigning <code>b</code> changes only the local copy, and after <code>this.body = b</code> the program and the caller share one object."
+  },
+  {
+   "id": "A13",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Grammars",
+   "guideSection": "11. Context-free grammars and tokenizing",
+   "promptHtml": "A context-free grammar is ambiguous if:",
+   "options": [
+    "some string in its language has more than one derivation",
+    "some string in its language has more than one derivation tree",
+    "it has more than one start symbol",
+    "it contains left recursion"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Every string with more than one rewrite step has many derivations (different orders). Ambiguity means more than one <b>tree</b>."
+  },
+  {
+   "id": "A14",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Why can't the rule <code>expr → expr add-op term</code> be coded directly as a recursive-descent method?",
+   "options": [
+    "valueOfExpr would call itself first without consuming anything, recursing forever",
+    "add-op is a terminal symbol",
+    "Recursive descent cannot handle precedence",
+    "The rule is ambiguous"
+   ],
+   "answerIndex": 0,
+   "explanationHtml": "Left recursion. Rewrite it as <code>expr → term { add-op term }</code> and use a while loop."
+  },
+  {
+   "id": "A15",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "In <code>valueOfExpr</code> for <code>expr → term { add-op term }</code>, why is the loop a <code>while</code> and not an <code>if</code>?",
+   "options": [
+    "<code>{ }</code> means zero or more repetitions",
+    "<code>{ }</code> means optional (zero or one)",
+    "To make + bind tighter than *",
+    "To consume the sentinel"
+   ],
+   "answerIndex": 0,
+   "explanationHtml": "<code>{ }</code> is zero or more, so a while. <code>[ ]</code> (optional) would be an if."
+  },
+  {
+   "id": "A16",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "In the boolean evaluator, a student writes <code>value = valueOfBoolExpr(tokens) &amp;&amp; valueOfBoolExpr(tokens);</code>. What goes wrong?",
+   "options": [
+    "Nothing; && evaluates both sides",
+    "When the left side is false, the right side is never called, so its tokens are never consumed",
+    "It does not compile",
+    "The result is negated"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Java short-circuits <code>&amp;&amp;</code> and <code>||</code>. A parser must always consume its input, so evaluate both into variables first."
+  },
+  {
+   "id": "A17",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "<code>parseBlock</code> is reading <code>move turnleft END IF ...</code>. Which token makes it stop, and what happens to that token?",
+   "options": [
+    "<code>turnleft</code>; it is dequeued",
+    "<code>END</code>; it is dequeued and checked",
+    "<code>END</code>; it is left in the queue for the caller",
+    "<code>IF</code>; it starts a new statement"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "END cannot start a statement, so the loop ends. parseBlock only peeks at it; parseIf (the caller) dequeues and checks it."
+  },
+  {
+   "id": "A18",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Code generation",
+   "guideSection": "13. Code generation and the BugsWorld virtual machine",
+   "promptHtml": "How many entries (slots) does the code generator produce for this whole program body, including HALT?<pre>WHILE true DO\n    move\nEND WHILE</pre>",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "7"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "JUMP_IF_NOT_TRUE + address (2), MOVE (1), JUMP + address (2), HALT (1) = 6."
+  },
+  {
+   "id": "A19",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Code generation",
+   "guideSection": "13. Code generation and the BugsWorld virtual machine",
+   "promptHtml": "The VM is at a <code>JUMP_IF_NOT_NEXT_IS_WALL</code> at address 10, and the cell ahead is a wall. The next address examined is:",
+   "options": [
+    "the address stored at 11",
+    "12",
+    "11",
+    "0"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "The condition is true, so JUMP_IF_NOT does not jump: skip the opcode and its address slot, pc + 2 = 12."
+  },
+  {
+   "id": "A20",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Interfaces",
+   "guideSection": "14. Interfaces, kernel design, Javadoc, and packages",
+   "promptHtml": "Which of these may NOT appear in a Java interface (as used in this course)?",
+   "options": [
+    "a static final constant",
+    "an instance method header",
+    "an instance variable",
+    "an extends clause naming two interfaces"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Interfaces have no instance variables and no constructors. They can extend several interfaces."
+  },
+  {
+   "id": "A21",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Interfaces",
+   "guideSection": "14. Interfaces, kernel design, Javadoc, and packages",
+   "promptHtml": "A kernel interface's methods should be minimal, functionally complete, and powerful enough to:",
+   "options": [
+    "implement every secondary method in constant time",
+    "check every kernel method's precondition and implement equals and toString",
+    "replace the Standard methods",
+    "avoid any need for an iterator"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Example: Queue's <code>length</code> lets a client check <code>dequeue</code>'s <code>this /= &lt;&gt;</code>."
+  },
+  {
+   "id": "A22",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Common methods",
+   "guideSection": "15. Common methods: equals, hashCode, toString",
+   "promptHtml": "A class declares <code>public boolean equals(Queue&lt;T&gt; q)</code>. What happens when a HashSet compares two of these queues?",
+   "options": [
+    "It calls this method",
+    "It calls Object's equals(Object), comparing references, because this method overloads instead of overriding",
+    "It does not compile",
+    "It throws ClassCastException"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "The parameter must be exactly <code>Object</code> to override. HashSet calls <code>equals(Object)</code>."
+  },
+  {
+   "id": "A23",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Common methods",
+   "guideSection": "15. Common methods: equals, hashCode, toString",
+   "promptHtml": "Why does <code>equals</code> check <code>obj instanceof Queue&lt;?&gt;</code> rather than <code>obj instanceof Queue&lt;T&gt;</code>?",
+   "options": [
+    "T might be a primitive",
+    "Type erasure: generic type arguments don't exist at run time, so Queue&lt;T&gt; can't be checked",
+    "<code>&lt;?&gt;</code> is faster",
+    "To allow null"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "At run time a Queue&lt;String&gt; and a Queue&lt;Integer&gt; are both just Queue."
+  },
+  {
+   "id": "A24",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Common methods",
+   "guideSection": "15. Common methods: equals, hashCode, toString",
+   "promptHtml": "Which rule must every correct <code>hashCode</code> follow?",
+   "options": [
+    "Unequal objects must have different hash codes",
+    "If x.equals(y), then x.hashCode() == y.hashCode()",
+    "The hash code must be non-negative",
+    "It must use every field"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Collisions between unequal objects are allowed. Equal objects must hash alike."
+  },
+  {
+   "id": "A25",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "JCF",
+   "guideSection": "16. Java Collections Framework (JCF)",
+   "promptHtml": "<code>java.util.Map&lt;String, Integer&gt; m</code> holds {(\"a\", 1)}. What does <code>m.put(\"a\", 5)</code> do?",
+   "options": [
+    "Violates a precondition",
+    "Throws an exception",
+    "Replaces the value with 5 and returns 1",
+    "Adds a second pair (\"a\", 5)"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Java's put adds or replaces and returns the old value (or null). OSU's add would require the key to be absent."
+  },
+  {
+   "id": "A26",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "JCF",
+   "guideSection": "16. Java Collections Framework (JCF)",
+   "promptHtml": "<code>List&lt;Integer&gt; nums = List.of(1, 2, 3); nums.add(4);</code> What happens?",
+   "options": [
+    "nums becomes [1, 2, 3, 4]",
+    "UnsupportedOperationException: add is an optional operation this list does not support",
+    "Compile error",
+    "ConcurrentModificationException"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Optional operations: an implementation may refuse them. List.of returns an unmodifiable list."
+  },
+  {
+   "id": "A27",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "JCF",
+   "guideSection": "16. Java Collections Framework (JCF)",
+   "promptHtml": "You put NaturalNumber objects in a <code>java.util.HashSet</code>, then call <code>increment()</code> on one while it is still in the set. What is the problem?",
+   "options": [
+    "None",
+    "The set's size changes",
+    "The element now sits in the bucket for its old hash code, so contains may no longer find it",
+    "increment throws an exception"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "Remove it (it.remove()), change it, then re-add it, as in HW 35's incrementAll."
+  },
+  {
+   "id": "A28",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "I/O and exceptions",
+   "guideSection": "17. Java I/O and exceptions",
+   "promptHtml": "Which exception must be caught or declared with throws?",
+   "options": [
+    "NumberFormatException",
+    "NullPointerException",
+    "IOException",
+    "IndexOutOfBoundsException"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "IOException is checked. The others extend RuntimeException (unchecked)."
+  },
+  {
+   "id": "A29",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "I/O and exceptions",
+   "guideSection": "17. Java I/O and exceptions",
+   "promptHtml": "A program writes a file with a <code>PrintWriter</code>, and the disk fills up halfway. What happens?",
+   "options": [
+    "println throws IOException",
+    "Nothing visible unless the program calls checkError(), which returns true",
+    "The program crashes",
+    "close() throws IOException"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "PrintWriter never throws. It records the error for checkError()."
+  },
+  {
+   "id": "A30",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Loose ends",
+   "guideSection": "18. Java loose ends",
+   "promptHtml": "<pre>class Counter {\n    private static int total = 0;\n    private int mine = 0;\n    void bump() { total++; this.mine++; }\n}\nCounter a = new Counter(), b = new Counter();\na.bump(); a.bump(); b.bump();</pre>After these calls, total and b.mine are:",
+   "options": [
+    "3 and 1",
+    "2 and 1",
+    "1 and 1",
+    "3 and 3"
+   ],
+   "answerIndex": 0,
+   "explanationHtml": "One static <code>total</code> shared by all objects (3 bumps). Each object has its own <code>mine</code>; b bumped once."
+  },
+  {
+   "id": "A31",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Loose ends",
+   "guideSection": "18. Java loose ends",
+   "promptHtml": "<code>final Queue&lt;Integer&gt; q = new Queue1L&lt;&gt;();</code> Which line does NOT compile?",
+   "options": [
+    "<code>q.enqueue(3);</code>",
+    "<code>q.clear();</code>",
+    "<code>q = new Queue1L&lt;&gt;();</code>",
+    "<code>int n = q.length();</code>"
+   ],
+   "answerIndex": 2,
+   "explanationHtml": "final fixes the reference, not the object. The object can still change."
+  },
+  {
+   "id": "A32",
+   "part": "A",
+   "type": "mc",
+   "points": 3,
+   "minutes": 2,
+   "topic": "Loose ends",
+   "guideSection": "18. Java loose ends",
+   "promptHtml": "Inside the nested iterator class <code>List2Iterator</code>, what does <code>List2.this</code> refer to?",
+   "options": [
+    "The iterator object",
+    "The List2 object that created the iterator",
+    "The List2 class itself (static)",
+    "The current node"
+   ],
+   "answerIndex": 1,
+   "explanationHtml": "Plain <code>this</code> is the iterator. The qualified <code>List2.this</code> is the enclosing List2 instance."
+  },
+  {
+   "id": "B1",
+   "part": "B",
+   "type": "written",
+   "title": "Reading a contract",
+   "points": 16,
+   "minutes": 12,
+   "topic": "Contracts",
+   "guideSection": "1. Reading contracts",
+   "promptHtml": "Consider this contract:<pre><code>/**\n * @updates q\n * @requires |q| &gt; 0  and  x is in entries(q)\n * @ensures  there exists a, b: string of T\n *             (#q = a * &lt;x&gt; * b  and\n *              q = &lt;x&gt; * a * b  and\n *              moveUp = |a|)\n */\npublic static &lt;T&gt; int moveUp(Queue&lt;T&gt; q, T x) {...}</code></pre><ol type='a'><li>(6 points) Valid or Invalid? (i) q = &lt;&gt;, x = 4 &nbsp; (ii) q = &lt;3, 8, 5, 1&gt;, x = 5 &nbsp; (iii) q = &lt;4, 7, 4&gt;, x = 4</li><li>(6 points) Complete the tracing table: before the call q = &lt;3, 8, 5, 1&gt;, x = 5, k = 99; then <code>k = moveUp(q, x);</code>. Give q, x, k after.</li><li>(2 points) Give the values of a and b you used.</li><li>(2 points) For case (iii), is the outcome of the call fully determined by the contract? Explain.</li></ol>",
+   "answerHtml": "<ol type='a'><li>(i) <b>Invalid</b>: |q| &gt; 0 fails. (ii) <b>Valid</b>. (iii) <b>Valid</b>: nothing forbids duplicates.</li><li>q = &lt;5, 3, 8, 1&gt;, x = 5 (restores), k = 2.</li><li>a = &lt;3, 8&gt;, b = &lt;1&gt;.</li><li>No. Both a = &lt;&gt;, b = &lt;7, 4&gt; and a = &lt;4, 7&gt;, b = &lt;&gt; satisfy the ensures, so the result could be q = &lt;4, 7, 4&gt; with moveUp = 0, or q = &lt;4, 4, 7&gt; with moveUp = 2. The contract is <b>non-deterministic</b> when x appears more than once. Adding <code>|q| = |entries(q)|</code> to the requires would fix it.</li></ol>",
+   "rubric": [
+    "(i) invalid, (ii) valid, (iii) valid",
+    "q = <5,3,8,1>, x = 5, k = 2",
+    "a = <3,8>, b = <1>",
+    "(iii) is non-deterministic: two different (a, b) splits work"
+   ],
+   "blanks": [
+    {
+     "label": "(a)(i) Valid or Invalid?",
+     "accept": [
+      "invalid"
+     ]
+    },
+    {
+     "label": "(a)(ii)",
+     "accept": [
+      "valid"
+     ]
+    },
+    {
+     "label": "(a)(iii)",
+     "accept": [
+      "valid"
+     ]
+    },
+    {
+     "label": "(b) q after",
+     "accept": [
+      "<5,3,8,1>"
+     ]
+    },
+    {
+     "label": "(b) k after",
+     "accept": [
+      "2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "part": "B",
+   "type": "written",
+   "title": "SortingMachine tracing",
+   "points": 8,
+   "minutes": 8,
+   "topic": "Sorting and heaps",
+   "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
+   "promptHtml": "Assume <code>IntegerGE</code> orders integers by ≥ (largest first). Fill in the value of <code>sm</code> (and x, y) after each line, using the course punctuation.<pre><code>SortingMachine&lt;Integer&gt; sm = new SortingMachine1L&lt;&gt;(new IntegerGE());\nsm.add(3);\nsm.add(-1);\nsm.add(7);\nsm.add(3);\nsm.changeToExtractionMode();\nint x = sm.removeFirst();\nint y = sm.removeFirst();</code></pre>",
+   "answerHtml": "<pre><code>sm = (true, &gt;=, {})\nsm = (true, &gt;=, {3})\nsm = (true, &gt;=, {3, -1})\nsm = (true, &gt;=, {3, -1, 7})\nsm = (true, &gt;=, {3, -1, 7, 3})        a multiset: 3 appears twice\nsm = (false, &gt;=, {3, -1, 7, 3})\nx = 7,  sm = (false, &gt;=, {3, -1, 3})\ny = 3,  sm = (false, &gt;=, {-1, 3})</code></pre>The order inside { } does not matter; the duplicate 3 does.",
+   "rubric": [
+    "Insertion mode is true until changeToExtractionMode",
+    "The multiset keeps the duplicate 3",
+    "x = 7 (largest first under >=)",
+    "y = 3 and sm ends as (false, >=, {-1, 3})"
+   ],
+   "blanks": [
+    {
+     "label": "x",
+     "accept": [
+      "7"
+     ]
+    },
+    {
+     "label": "y",
+     "accept": [
+      "3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "B3",
+   "part": "B",
+   "type": "written",
+   "title": "Draw the abstract syntax tree",
+   "points": 8,
+   "minutes": 8,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "Draw the AST for this BL block (the body of a program):<pre><code>move\nWHILE next-is-empty DO\n    IF next-is-enemy THEN\n        infect\n    END IF\n    hop\nEND WHILE</code></pre>",
+   "answerHtml": "<pre><code>BLOCK\n|-- CALL move\n`-- WHILE next-is-empty\n    `-- BLOCK\n        |-- IF next-is-enemy\n        |   `-- BLOCK\n        |       `-- CALL infect\n        `-- CALL hop</code></pre>Every IF and WHILE gets a BLOCK child, even when it holds one statement. A user-defined call (hop) is drawn exactly like a primitive one.",
+   "rubric": [
+    "Root is a BLOCK with two children: CALL move and WHILE",
+    "WHILE has a BLOCK child",
+    "That BLOCK holds IF and CALL hop",
+    "IF has its own BLOCK child holding CALL infect"
+   ],
+   "blanks": [
+    {
+     "label": "Total number of BLOCK nodes",
+     "accept": [
+      "3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C1",
+   "part": "C",
+   "type": "written",
+   "title": "Add an exponent operator",
+   "points": 16,
+   "minutes": 25,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Extend the arithmetic evaluator with <code>^</code> (exponent), which binds tighter than * and / and groups <b>right to left</b> (2^3^2 = 2^9 = 512):<pre><code>expr      -&gt; term { add-op term }\nterm      -&gt; factor { mult-op factor }\nfactor    -&gt; base [ ^ factor ]\nbase      -&gt; ( expr ) | digit-seq\ndigit-seq -&gt; digit { digit }</code></pre><code>valueOfExpr</code> and <code>valueOfTerm</code> are given (term now calls valueOfFactor). <code>source</code> is a StringBuilder whose expression is a <b>proper prefix</b>. Write <code>valueOfFactor</code>, <code>valueOfBase</code>, and <code>valueOfDigitSeq</code>. Exponents are non-negative; do not use Math.pow.",
+   "answerHtml": "<pre><code>private static int valueOfFactor(StringBuilder source) {\n    int value = valueOfBase(source);\n    if (source.charAt(0) == &#x27;^&#x27;) {            // [ ^ factor ] is optional: if\n        source.deleteCharAt(0);\n        int exponent = valueOfFactor(source); // recursion on the RIGHT = right grouping\n        int result = 1;\n        for (int i = 0; i &lt; exponent; i++) {\n            result = result * value;\n        }\n        value = result;\n    }\n    return value;\n}\n\nprivate static int valueOfBase(StringBuilder source) {\n    int value;\n    if (source.charAt(0) == &#x27;(&#x27;) {\n        source.deleteCharAt(0);\n        value = valueOfExpr(source);\n        source.deleteCharAt(0);               // )\n    } else {\n        value = valueOfDigitSeq(source);\n    }\n    return value;\n}\n\nprivate static int valueOfDigitSeq(StringBuilder source) {\n    int value = 0;\n    while (Character.isDigit(source.charAt(0))) {\n        value = value * 10 + Character.digit(source.charAt(0), 10);\n        source.deleteCharAt(0);\n    }\n    return value;\n}</code></pre>Checked by running: 2^3^2 = 512, 2*3^2+1 = 19, (1+2)^2 = 9, 10-2^3-1 = 1, 5^0 = 1. Right grouping comes from the rule <code>factor → base [ ^ factor ]</code>: the recursive call is on the right. A while loop like <code>term</code>'s would group left: (2^3)^2 = 64, which is wrong.",
+   "rubric": [
+    "valueOfFactor uses if (optional [ ]), not while",
+    "The recursive call valueOfFactor is on the right side (right grouping)",
+    "Every character consumed: ^, (, ) deleted",
+    "valueOfDigitSeq builds the number digit by digit with value*10 + digit",
+    "No Math.pow; repeated multiplication with a loop"
+   ],
+   "blanks": [
+    {
+     "label": "Value of 2^3^2",
+     "accept": [
+      "512"
+     ]
+    },
+    {
+     "label": "Value of 2*3^2+1",
+     "accept": [
+      "19"
+     ]
+    },
+    {
+     "label": "Value of 10-2^3-1",
+     "accept": [
+      "1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C2",
+   "part": "C",
+   "type": "written",
+   "title": "Boolean expressions with precedence",
+   "points": 16,
+   "minutes": 25,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Tokens arrive in a <code>Queue&lt;String&gt;</code> that ends with <code>\"### END OF INPUT ###\"</code>, so <code>front()</code> is always safe. NOT binds tightest, then AND, then OR:<pre><code>bool-expr   -&gt; bool-term { OR bool-term }\nbool-term   -&gt; bool-factor { AND bool-factor }\nbool-factor -&gt; T | F | NOT bool-factor | ( bool-expr )</code></pre>Write all three methods. Each one @updates tokens, requires its construct to be a prefix of tokens, and returns its value.",
+   "answerHtml": "<pre><code>public static boolean valueOfBoolExpr(Queue&lt;String&gt; tokens) {\n    boolean value = valueOfBoolTerm(tokens);\n    while (tokens.front().equals(&quot;OR&quot;)) {\n        tokens.dequeue();\n        boolean next = valueOfBoolTerm(tokens);   // ALWAYS evaluate: consumes tokens\n        value = value || next;\n    }\n    return value;\n}\n\nprivate static boolean valueOfBoolTerm(Queue&lt;String&gt; tokens) {\n    boolean value = valueOfBoolFactor(tokens);\n    while (tokens.front().equals(&quot;AND&quot;)) {\n        tokens.dequeue();\n        boolean next = valueOfBoolFactor(tokens);\n        value = value &amp;&amp; next;\n    }\n    return value;\n}\n\nprivate static boolean valueOfBoolFactor(Queue&lt;String&gt; tokens) {\n    boolean value;\n    String first = tokens.dequeue();\n    if (first.equals(&quot;T&quot;)) {\n        value = true;\n    } else if (first.equals(&quot;F&quot;)) {\n        value = false;\n    } else if (first.equals(&quot;NOT&quot;)) {\n        value = !valueOfBoolFactor(tokens);\n    } else {                                      // first was &quot;(&quot;\n        value = valueOfBoolExpr(tokens);\n        tokens.dequeue();                         // &quot;)&quot;\n    }\n    return value;\n}</code></pre>Checked by running: <code>T OR F AND F</code> = true, <code>( T OR F ) AND F</code> = false, <code>NOT ( T AND T ) OR F</code> = false, and <code>F AND NOT F AND T</code> = false with every token consumed. Writing <code>value = value || valueOfBoolTerm(tokens)</code> would skip the call when value is already true and leave tokens behind.",
+   "rubric": [
+    "bool-expr loops on OR, bool-term loops on AND (while, not if)",
+    "The next operand is evaluated into a variable BEFORE || or && (no short-circuit skip)",
+    "bool-factor dequeues the first token and branches on T / F / NOT / (",
+    "NOT recurses on bool-factor, not bool-expr",
+    "The closing ) is dequeued after valueOfBoolExpr"
+   ],
+   "blanks": [
+    {
+     "label": "Value of T OR F AND F",
+     "accept": [
+      "true",
+      "t"
+     ]
+    },
+    {
+     "label": "Value of ( T OR F ) AND F",
+     "accept": [
+      "false",
+      "f"
+     ]
+    },
+    {
+     "label": "Value of NOT ( T AND T ) OR F",
+     "accept": [
+      "false",
+      "f"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C3",
+   "part": "C",
+   "type": "written",
+   "title": "Sum of a nested list",
+   "points": 12,
+   "minutes": 15,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Write <code>valueOfItem</code> for this grammar over characters (source is a StringBuilder with the item as a proper prefix). It returns the sum of all numbers; for example <code>(1,(2,3),4)</code> gives 10 and <code>42</code> gives 42. You may use <code>valueOfDigitSeq</code> from C1.<pre><code>item -&gt; digit-seq | ( item { , item } )</code></pre>",
+   "answerHtml": "<pre><code>public static int valueOfItem(StringBuilder source) {\n    int value;\n    if (source.charAt(0) == &#x27;(&#x27;) {\n        source.deleteCharAt(0);                 // (\n        value = valueOfItem(source);\n        while (source.charAt(0) == &#x27;,&#x27;) {\n            source.deleteCharAt(0);             // ,\n            value = value + valueOfItem(source);\n        }\n        source.deleteCharAt(0);                 // )\n    } else {\n        value = valueOfDigitSeq(source);\n    }\n    return value;\n}</code></pre>Checked by running on <code>(1,(2,3),4)</code> (10), <code>42</code> (42), and <code>((((7))),(1,1))</code> (9). The choice (<code>|</code>) is an if on the first character; <code>{ , item }</code> is a while on the comma.",
+   "rubric": [
+    "if on '(' to choose between the two alternatives",
+    "while on ',' for { , item }",
+    "Deletes (, each comma, and the final )",
+    "Adds each item's value to the running total"
+   ],
+   "blanks": [
+    {
+     "label": "Value of (1,(2,3),4)",
+     "accept": [
+      "10"
+     ]
+    },
+    {
+     "label": "Value of ((((7))),(1,1))",
+     "accept": [
+      "9"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "C4",
+   "part": "C",
+   "type": "written",
+   "title": "BL parser: parseWhile and parseBlock",
+   "points": 16,
+   "minutes": 25,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Using the BL grammar (<code>while → WHILE condition DO block END WHILE</code>, <code>block → { statement }</code>), write the bodies of <code>parseWhile(Queue&lt;String&gt; tokens, Statement s)</code> (requires: the front token is WHILE; replaces s) and the instance method <code>parseBlock(Queue&lt;String&gt; tokens)</code> (replaces this). Report errors with <code>Reporter.assertElseFatalError</code>. You may use <code>parseCondition(String)</code>, <code>Tokenizer.isCondition</code>, and <code>Tokenizer.isIdentifier</code>.",
+   "answerHtml": "<pre><code>private static void parseWhile(Queue&lt;String&gt; tokens, Statement s) {\n    tokens.dequeue();                                    // WHILE\n    String cond = tokens.dequeue();\n    Reporter.assertElseFatalError(Tokenizer.isCondition(cond),\n            &quot;Error: expected a condition, found: &quot; + cond);\n    Condition c = parseCondition(cond);\n    String doKw = tokens.dequeue();\n    Reporter.assertElseFatalError(doKw.equals(&quot;DO&quot;),\n            &quot;Error: expected DO, found: &quot; + doKw);\n    Statement body = s.newInstance();\n    body.parseBlock(tokens);\n    String end = tokens.dequeue();\n    Reporter.assertElseFatalError(end.equals(&quot;END&quot;),\n            &quot;Error: expected END, found: &quot; + end);\n    String endWhile = tokens.dequeue();\n    Reporter.assertElseFatalError(endWhile.equals(&quot;WHILE&quot;),\n            &quot;Error: expected WHILE, found: &quot; + endWhile);\n    s.assembleWhile(c, body);\n}\n\npublic void parseBlock(Queue&lt;String&gt; tokens) {\n    this.clear();\n    String front = tokens.front();\n    while (front.equals(&quot;IF&quot;) || front.equals(&quot;WHILE&quot;)\n            || Tokenizer.isIdentifier(front)) {\n        Statement statement = this.newInstance();\n        statement.parse(tokens);\n        this.addToBlock(this.lengthOfBlock(), statement);\n        front = tokens.front();\n    }\n}</code></pre>Grading points to check in your answer: the condition is checked with isCondition <b>before</b> parseCondition (its precondition); every keyword is checked right after it is dequeued; parseBlock peeks and never dequeues the token that stops it; the new statement is added at the end (<code>lengthOfBlock()</code>).",
+   "rubric": [
+    "parseWhile checks isCondition BEFORE calling parseCondition",
+    "Every keyword (DO, END, WHILE) checked right after it is dequeued with Reporter.assertElseFatalError",
+    "Body built with s.newInstance() and body.parseBlock(tokens), then s.assembleWhile",
+    "parseBlock clears this, peeks with front(), and never dequeues the stopping token",
+    "New statements added at lengthOfBlock() (the end)"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "C5",
+   "part": "C",
+   "type": "written",
+   "title": "BL parser: parseInstruction",
+   "points": 12,
+   "minutes": 18,
+   "topic": "Recursive descent",
+   "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
+   "promptHtml": "Write <code>private static String parseInstruction(Queue&lt;String&gt; tokens, Statement body)</code> for <code>instruction → INSTRUCTION identifier IS block END identifier</code>. It replaces body with the instruction's block and returns the name. Check: the name is an identifier, it is not one of the five primitives, and the name after END matches.",
+   "answerHtml": "<pre><code>private static String parseInstruction(Queue&lt;String&gt; tokens, Statement body) {\n    tokens.dequeue();                                    // INSTRUCTION\n    String name = tokens.dequeue();\n    Reporter.assertElseFatalError(Tokenizer.isIdentifier(name),\n            &quot;Error: invalid instruction name: &quot; + name);\n    Reporter.assertElseFatalError(!name.equals(&quot;move&quot;)\n            &amp;&amp; !name.equals(&quot;turnleft&quot;) &amp;&amp; !name.equals(&quot;turnright&quot;)\n            &amp;&amp; !name.equals(&quot;infect&quot;) &amp;&amp; !name.equals(&quot;skip&quot;),\n            &quot;Error: instruction name is a primitive: &quot; + name);\n    String is = tokens.dequeue();\n    Reporter.assertElseFatalError(is.equals(&quot;IS&quot;),\n            &quot;Error: expected IS, found: &quot; + is);\n    body.parseBlock(tokens);\n    String end = tokens.dequeue();\n    Reporter.assertElseFatalError(end.equals(&quot;END&quot;),\n            &quot;Error: expected END, found: &quot; + end);\n    String endName = tokens.dequeue();\n    Reporter.assertElseFatalError(endName.equals(name),\n            &quot;Error: END &quot; + endName + &quot; does not match &quot; + name);\n    return name;\n}</code></pre>The duplicate-name check belongs in <code>Program.parse</code> (it needs the context): <code>Reporter.assertElseFatalError(!context.hasKey(name), ...)</code> before <code>context.add</code>.",
+   "rubric": [
+    "Name checked with Tokenizer.isIdentifier",
+    "Name checked against all five primitives",
+    "IS checked",
+    "body.parseBlock(tokens)",
+    "END checked and the closing name must equal the opening name",
+    "Returns the name; duplicate check belongs in Program.parse"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "C6",
+   "part": "C",
+   "type": "written",
+   "title": "Grammar short answers",
+   "points": 10,
+   "minutes": 12,
+   "topic": "Grammars",
+   "guideSection": "11. Context-free grammars and tokenizing",
+   "promptHtml": "Grammar G1: <code>list → [ ] | [ items ]</code>, <code>items → item | item , items</code>, <code>item → digit | list</code>, <code>digit → 0 | 1 | … | 9</code>.<ol type='a'><li>Which are in the language of G1: <code>[]</code>, <code>[1,]</code>, <code>[[2],3]</code>, <code>[1,2,[]]</code>, <code>[12]</code>?</li><li>Grammar G2: <code>E → E - E | digit</code>. Show that G2 is ambiguous using <code>5-2-1</code>, and give the value each tree computes.</li><li>Rewrite G2 so it is unambiguous, groups left to right, and is ready for recursive descent.</li></ol>",
+   "answerHtml": "<ol type='a'><li>In: <code>[]</code>, <code>[[2],3]</code>, <code>[1,2,[]]</code>. Not in: <code>[1,]</code> (a comma must be followed by an item) and <code>[12]</code> (an item is one digit).</li><li>Tree 1: root E → E - E with the left E → E - E covering 5-2 and the right E → 1: (5−2)−1 = <b>2</b>. Tree 2: root's left E → 5 and the right E → E - E covering 2-1: 5−(2−1) = <b>4</b>. Two derivation trees for one string, so G2 is ambiguous.</li><li><code>E → digit { - digit }</code> (EBNF, coded with a while loop). The equivalent BNF form <code>E → E - digit | digit</code> is also unambiguous but left-recursive, so it is not ready for recursive descent.</li></ol>",
+   "rubric": [
+    "(a) in: [], [[2],3], [1,2,[]]; not in: [1,], [12]",
+    "(b) two different trees for 5-2-1, values 2 and 4",
+    "(c) E -> digit { - digit }, coded with a while"
+   ],
+   "blanks": [
+    {
+     "label": "(b) value with left grouping",
+     "accept": [
+      "2"
+     ]
+    },
+    {
+     "label": "(b) value with right grouping",
+     "accept": [
+      "4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D1",
+   "part": "D",
+   "type": "written",
+   "title": "Nesting depth of a Statement",
+   "points": 14,
+   "minutes": 20,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "Write <code>public static int depth(Statement s)</code>, which @restores s and returns how deeply IF/WHILE/IF_ELSE statements nest in s. A CALL has depth 0; an empty BLOCK has depth 0; a BLOCK's depth is the largest depth of its children; an IF or WHILE is 1 + the depth of its block; an IF_ELSE is 1 + the larger of its two blocks' depths.",
+   "answerHtml": "<pre><code>public static int depth(Statement s) {\n    int result = 0;\n    switch (s.kind()) {\n        case BLOCK: {\n            for (int i = 0; i &lt; s.lengthOfBlock(); i++) {\n                Statement child = s.removeFromBlock(i);\n                int d = depth(child);\n                if (d &gt; result) {\n                    result = d;\n                }\n                s.addToBlock(i, child);\n            }\n            break;\n        }\n        case IF: {\n            Statement b = s.newInstance();\n            Statement.Condition c = s.disassembleIf(b);\n            result = 1 + depth(b);\n            s.assembleIf(c, b);\n            break;\n        }\n        case IF_ELSE: {\n            Statement b1 = s.newInstance();\n            Statement b2 = s.newInstance();\n            Statement.Condition c = s.disassembleIfElse(b1, b2);\n            result = 1 + Math.max(depth(b1), depth(b2));\n            s.assembleIfElse(c, b1, b2);\n            break;\n        }\n        case WHILE: {\n            Statement b = s.newInstance();\n            Statement.Condition c = s.disassembleWhile(b);\n            result = 1 + depth(b);\n            s.assembleWhile(c, b);\n            break;\n        }\n        default: {          // CALL\n            break;\n        }\n    }\n    return result;\n}</code></pre>Checked by running on a WHILE containing an IF_ELSE whose THEN block holds an IF (depth 3), and s was unchanged afterward. Common mistakes: forgetting to reassemble (s is left as an empty BLOCK), and removing child i then adding it back at a different index.",
+   "rubric": [
+    "switch on s.kind() with all five kinds handled",
+    "BLOCK: remove child i, recurse, add back at i",
+    "IF/WHILE: disassemble into a newInstance block, 1 + depth, reassemble",
+    "IF_ELSE: 1 + max of both blocks",
+    "CALL / empty BLOCK give 0; single return"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "D2",
+   "part": "D",
+   "type": "written",
+   "title": "Count calls in a whole Program",
+   "points": 14,
+   "minutes": 22,
+   "topic": "BL, Statement, Program",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "Write <code>countCallsTo(Statement s, String name)</code> (@restores s; returns how many CALL statements in s call <code>name</code>), then <code>countCallsTo(Program p, String name)</code> (@restores p), which counts calls in the program body <b>and</b> in every instruction body in the context.",
+   "answerHtml": "<pre><code>public static int countCallsTo(Statement s, String name) {\n    int count = 0;\n    switch (s.kind()) {\n        case BLOCK: {\n            for (int i = 0; i &lt; s.lengthOfBlock(); i++) {\n                Statement child = s.removeFromBlock(i);\n                count += countCallsTo(child, name);\n                s.addToBlock(i, child);\n            }\n            break;\n        }\n        case IF: {\n            Statement b = s.newInstance();\n            Statement.Condition c = s.disassembleIf(b);\n            count = countCallsTo(b, name);\n            s.assembleIf(c, b);\n            break;\n        }\n        case IF_ELSE: {\n            Statement b1 = s.newInstance();\n            Statement b2 = s.newInstance();\n            Statement.Condition c = s.disassembleIfElse(b1, b2);\n            count = countCallsTo(b1, name) + countCallsTo(b2, name);\n            s.assembleIfElse(c, b1, b2);\n            break;\n        }\n        case WHILE: {\n            Statement b = s.newInstance();\n            Statement.Condition c = s.disassembleWhile(b);\n            count = countCallsTo(b, name);\n            s.assembleWhile(c, b);\n            break;\n        }\n        case CALL: {\n            String called = s.disassembleCall();\n            if (called.equals(name)) {\n                count = 1;\n            }\n            s.assembleCall(called);\n            break;\n        }\n        default: {\n            break;\n        }\n    }\n    return count;\n}\n\npublic static int countCallsTo(Program p, String name) {\n    int count = 0;\n    Map&lt;String, Statement&gt; ctxt = p.newContext();\n    p.swapContext(ctxt);\n    Map&lt;String, Statement&gt; temp = ctxt.newInstance();\n    while (ctxt.size() &gt; 0) {\n        Map.Pair&lt;String, Statement&gt; pair = ctxt.removeAny();\n        count += countCallsTo(pair.value(), name);\n        temp.add(pair.key(), pair.value());\n    }\n    ctxt.transferFrom(temp);\n    p.swapContext(ctxt);\n\n    Statement body = p.newBody();\n    p.swapBody(body);\n    count += countCallsTo(body, name);\n    p.swapBody(body);\n    return count;\n}</code></pre>Checked by running. Note the pattern from renameInstruction: you cannot loop over a Map with an index, so removeAny into a temp map, then transferFrom back. Swap the context back in before you return, or p loses all its instructions.",
+   "rubric": [
+    "Statement version: CALL case disassembles, compares with equals, reassembles",
+    "All compound kinds recurse and reassemble",
+    "Program version: swapContext out, removeAny loop into a temp map, transferFrom back, swap back in",
+    "Body swapped out with newBody/swapBody and swapped back",
+    "Total is context calls + body calls"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "E1",
+   "part": "E",
+   "type": "written",
+   "title": "Queue3: linked, no smart node",
+   "points": 20,
+   "minutes": 22,
+   "topic": "Linked structures",
+   "guideSection": "8. Linked data structures",
+   "promptHtml": "A Queue kernel is represented with <code>private Node front; private Node rear; private int length;</code> where Node has <code>T data; Node next;</code>. There is <b>no</b> smart node.<ol type='a'><li>(4 points) Write the convention.</li><li>(4 points) Write the correspondence.</li><li>(6 points) Write <code>enqueue(T x)</code>.</li><li>(6 points) Write <code>dequeue()</code>.</li></ol>",
+   "answerHtml": "<ol type='a'><li><b>Convention:</b> length ≥ 0; if length = 0 then front = null and rear = null; if length &gt; 0 then front and rear are not null, following next from front reaches exactly length nodes, the last of which is rear, and rear.next = null.</li><li><b>Correspondence:</b> this = &lt;front.data, front.next.data, …, rear.data&gt; (the data in the length nodes from front to rear, in order); this = &lt;&gt; when length = 0.</li></ol><pre><code>public final void enqueue(T x) {\n    Node p = new Node();\n    p.data = x;\n    p.next = null;\n    if (this.length == 0) {\n        this.front = p;              // special case: no smart node to hang it on\n    } else {\n        this.rear.next = p;\n    }\n    this.rear = p;\n    this.length++;\n}\n\npublic final T dequeue() {\n    T result = this.front.data;\n    this.front = this.front.next;\n    this.length--;\n    if (this.length == 0) {\n        this.rear = null;            // keep the convention: both null when empty\n    }\n    return result;\n}</code></pre>Checked by running with a convention check after every call. Compare with Queue2: the smart node is exactly what removes both special cases.",
+   "rubric": [
+    "Convention covers length >= 0, empty means both null, length nodes reachable from front ending at rear, rear.next = null",
+    "Correspondence: this = data from front to rear in order",
+    "enqueue: special case when empty (front = p), else rear.next = p; rear = p; length++",
+    "dequeue: save front.data, advance front, length--, rear = null when it becomes empty",
+    "this. on every field"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "E2",
+   "part": "E",
+   "type": "written",
+   "title": "WaitingLine on a Queue",
+   "points": 16,
+   "minutes": 18,
+   "topic": "Kernel implementations",
+   "guideSection": "4. Kernel implementations",
+   "promptHtml": "<code>WaitingLine2&lt;T&gt;</code> is represented by <code>private Queue&lt;T&gt; entries;</code>. The model is a string of T with no duplicates.<ol type='a'><li>(3 points) Convention and correspondence.</li><li>(5 points) Write <code>addToLine(T x)</code> (requires x is not in the line).</li><li>(8 points) Write the kernel method <code>isInLine(T x)</code>, which returns whether x is in this. Use only Queue methods on <code>this.entries</code>, restore it, and use a single return.</li></ol>",
+   "answerHtml": "<ol type='a'><li><b>Convention:</b> <code>this.entries</code> has no duplicate entries (|entries| = |entries(entries)|). <b>Correspondence:</b> this = this.entries.</li></ol><pre><code>public final void addToLine(T x) {\n    assert x != null : &quot;Violation of: x is not null&quot;;\n    this.entries.enqueue(x);\n}\n\npublic final boolean isInLine(T x) {\n    boolean found = false;\n    int n = this.entries.length();\n    for (int i = 0; i &lt; n; i++) {\n        T y = this.entries.dequeue();\n        if (y.equals(x)) {\n            found = true;\n        }\n        this.entries.enqueue(y);         // rotate the whole way around\n    }\n    return found;\n}</code></pre>Rotating exactly <code>length()</code> times puts the queue back in its original order, even when x is found early. Do not stop at the first match unless you finish rotating, or you break the order (and the correspondence).",
+   "rubric": [
+    "Convention: no duplicates; correspondence: this = this.entries",
+    "addToLine just enqueues",
+    "isInLine rotates exactly length() times (dequeue then enqueue)",
+    "Uses equals, not ==",
+    "Single return; queue order restored"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "E3",
+   "part": "E",
+   "type": "written",
+   "title": "Short answer: layered vs. linked",
+   "points": 6,
+   "minutes": 6,
+   "topic": "Linked structures",
+   "guideSection": "8. Linked data structures",
+   "promptHtml": "List3 adds <code>retreat</code> to List2 using doubly-linked nodes. (a) Why does List3 keep a smart node at <b>both</b> ends? (b) If you instead implemented retreat as a secondary (layered) method using only List kernel methods, what is its running time, and why?",
+   "answerHtml": "(a) With a smart node at each end, every real node has a non-null previous and next, so insert, remove, advance, and retreat need no special cases at the ends. (b) About n (linear). The kernel has no way to move left, so a layered retreat has to <code>moveToStart</code> and then advance <code>|left| − 1</code> times. The linked List3 does it in constant time by following <code>previous</code>.",
+   "rubric": [
+    "(a) smart nodes at both ends remove all end special cases",
+    "(b) layered retreat is linear: moveToStart then advance |left| - 1 times"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "F1",
+   "part": "F",
+   "type": "written",
+   "title": "Generate the code",
+   "points": 14,
+   "minutes": 18,
+   "topic": "Code generation",
+   "guideSection": "13. Code generation and the BugsWorld virtual machine",
+   "promptHtml": "Show the compiled code (address and entry) for this program. Instruction calls are inlined (no CALL in the output). Conditional jumps use <code>JUMP_IF_NOT_&lt;condition&gt;</code>; the unconditional jump is <code>JUMP</code>; the program ends with <code>HALT</code>.<pre><code>PROGRAM P IS\n  INSTRUCTION jump IS\n    move\n    move\n  END jump\nBEGIN\n  WHILE next-is-empty DO\n    jump\n  END WHILE\n  IF next-is-enemy THEN\n    infect\n  ELSE\n    turnleft\n  END IF\nEND P</code></pre>",
+   "answerHtml": "<div class='scroll'><table class='code'><tr><th>Address</th><th>Entry</th></tr><tr><td>0</td><td>JUMP_IF_NOT_NEXT_IS_EMPTY</td></tr><tr><td>1</td><td>6</td></tr><tr><td>2</td><td>MOVE</td></tr><tr><td>3</td><td>MOVE</td></tr><tr><td>4</td><td>JUMP</td></tr><tr><td>5</td><td>0</td></tr><tr><td>6</td><td>JUMP_IF_NOT_NEXT_IS_ENEMY</td></tr><tr><td>7</td><td>11</td></tr><tr><td>8</td><td>INFECT</td></tr><tr><td>9</td><td>JUMP</td></tr><tr><td>10</td><td>12</td></tr><tr><td>11</td><td>TURNLEFT</td></tr><tr><td>12</td><td>HALT</td></tr></table></div>How to get the jump targets: emit a dummy address, keep its index, and patch it once the code after it is generated. The WHILE's exit target (6) is the first slot after its JUMP back; the IF_ELSE's JUMP_IF_NOT goes to the start of the ELSE (11); the JUMP at the end of the THEN goes past the ELSE (12).",
+   "rubric": [
+    "Calls to jump inlined as MOVE MOVE",
+    "WHILE: JUMP_IF_NOT, body, JUMP back to 0",
+    "IF_ELSE: JUMP_IF_NOT to the else, JUMP past the else at end of then",
+    "HALT at the end, 13 slots total (0 to 12)"
+   ],
+   "blanks": [
+    {
+     "label": "Address stored at slot 1",
+     "accept": [
+      "6"
+     ]
+    },
+    {
+     "label": "Address stored at slot 7",
+     "accept": [
+      "11"
+     ]
+    },
+    {
+     "label": "Address stored at slot 10",
+     "accept": [
+      "12"
+     ]
+    },
+    {
+     "label": "Total slots including HALT",
+     "accept": [
+      "13"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "part": "F",
+   "type": "written",
+   "title": "Trace the VM",
+   "points": 8,
+   "minutes": 8,
+   "topic": "Code generation",
+   "guideSection": "13. Code generation and the BugsWorld virtual machine",
+   "promptHtml": "Using the code from F1, what does <code>nextPrimitiveInstructionAddress</code> return when the VM starts at the given pc and the cell ahead is as stated? (a) pc = 0, EMPTY &nbsp;(b) pc = 0, ENEMY &nbsp;(c) pc = 0, WALL &nbsp;(d) pc = 4, EMPTY",
+   "answerHtml": "(a) <b>2</b>: the condition is true, so no jump; MOVE at 2 is primitive. (b) <b>8</b>: the condition is false, jump to 6; at 6 next-is-enemy is true, so continue to 8 (INFECT). (c) <b>11</b>: 0 jumps to 6; at 6 the cell is not an enemy, jump to 11 (TURNLEFT). (d) <b>2</b>: JUMP to 0, and next-is-empty is true, so 2. It keeps going through jumps until it lands on a primitive (MOVE, TURNLEFT, TURNRIGHT, INFECT, SKIP, HALT).",
+   "rubric": [
+    "Follows jumps until it reaches a primitive instruction"
+   ],
+   "blanks": [
+    {
+     "label": "(a)",
+     "accept": [
+      "2"
+     ]
+    },
+    {
+     "label": "(b)",
+     "accept": [
+      "8"
+     ]
+    },
+    {
+     "label": "(c)",
+     "accept": [
+      "11"
+     ]
+    },
+    {
+     "label": "(d)",
+     "accept": [
+      "2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G1",
+   "part": "G",
+   "type": "written",
+   "title": "equals and hashCode",
+   "points": 12,
+   "minutes": 12,
+   "topic": "Common methods",
+   "guideSection": "15. Common methods: equals, hashCode, toString",
+   "promptHtml": "<code>Card</code> has fields <code>private final String suit; private final int rank;</code>. Write <code>equals</code> (single return, checks null, alias, and class) and a consistent <code>hashCode</code>.",
+   "answerHtml": "<pre><code>@Override\npublic final boolean equals(Object obj) {\n    boolean result;\n    if (obj == this) {\n        result = true;\n    } else if (obj == null || !(obj instanceof Card)) {\n        result = false;\n    } else {\n        Card other = (Card) obj;\n        result = this.suit.equals(other.suit) &amp;&amp; this.rank == other.rank;\n    }\n    return result;\n}\n\n@Override\npublic final int hashCode() {\n    return 31 * this.suit.hashCode() + this.rank;\n}</code></pre>Checked by running. Both methods use exactly the same fields, so equal cards always get equal hash codes.",
+   "rubric": [
+    "equals takes Object (overrides, not overloads)",
+    "Checks alias, null, instanceof",
+    "Casts and compares both fields (String with equals)",
+    "Single return",
+    "hashCode uses the same fields as equals"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "G2",
+   "part": "G",
+   "type": "written",
+   "title": "Invert a Map with the JCF",
+   "points": 12,
+   "minutes": 12,
+   "topic": "JCF",
+   "guideSection": "16. Java Collections Framework (JCF)",
+   "promptHtml": "Write <code>public static Map&lt;Integer, Set&lt;String&gt;&gt; invert(Map&lt;String, Integer&gt; m)</code> (java.util), which returns a new map from each value to the set of keys that had it. m must not change. Example: {a=1, b=2, c=1} gives {1=[a, c], 2=[b]}.",
+   "answerHtml": "<pre><code>public static Map&lt;Integer, Set&lt;String&gt;&gt; invert(Map&lt;String, Integer&gt; m) {\n    Map&lt;Integer, Set&lt;String&gt;&gt; result = new HashMap&lt;&gt;();\n    for (Map.Entry&lt;String, Integer&gt; e : m.entrySet()) {\n        Integer v = e.getValue();\n        if (!result.containsKey(v)) {\n            result.put(v, new HashSet&lt;&gt;());\n        }\n        result.get(v).add(e.getKey());\n    }\n    return result;\n}</code></pre>Checked by running. Iterating the entrySet view and only reading from it is fine. Changing m inside the loop (other than through the iterator's remove) would throw ConcurrentModificationException.",
+   "rubric": [
+    "New HashMap for the result; m is not changed",
+    "Iterates m.entrySet()",
+    "Creates the HashSet the first time a value is seen",
+    "Adds the key to the set for its value"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "G3",
+   "part": "G",
+   "type": "written",
+   "title": "Java I/O with error handling",
+   "points": 12,
+   "minutes": 15,
+   "topic": "I/O and exceptions",
+   "guideSection": "17. Java I/O and exceptions",
+   "promptHtml": "Write <code>public static int countLinesContaining(String fileName, String word)</code> using <code>BufferedReader</code> and <code>FileReader</code>. Return the number of lines that contain <code>word</code>, or −1 if the file can't be opened or read. Print an error message to System.err in each failure case. Use a single return and close the reader.",
+   "answerHtml": "<pre><code>public static int countLinesContaining(String fileName, String word) {\n    int count = 0;\n    BufferedReader in = null;\n    try {\n        in = new BufferedReader(new FileReader(fileName));\n    } catch (IOException e) {\n        System.err.println(&quot;Error opening file: &quot; + fileName);\n        count = -1;\n    }\n    if (in != null) {\n        try {\n            String line = in.readLine();\n            while (line != null) {\n                if (line.contains(word)) {\n                    count++;\n                }\n                line = in.readLine();\n            }\n        } catch (IOException e) {\n            System.err.println(&quot;Error reading file&quot;);\n            count = -1;\n        }\n        try {\n            in.close();\n        } catch (IOException e) {\n            System.err.println(&quot;Error closing file&quot;);\n        }\n    }\n    return count;\n}</code></pre>Checked by running on a temp file and on a missing file. One try/catch per step (open, read, close) is the course style, so each message says what actually failed. readLine returns null at end of file.",
+   "rubric": [
+    "Separate try/catch for open, read, and close",
+    "Error printed to System.err in each case, -1 returned on failure",
+    "readLine loop stops at null",
+    "Reader closed",
+    "Single return"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "G4",
+   "part": "G",
+   "type": "written",
+   "title": "Static vs. instance",
+   "points": 6,
+   "minutes": 5,
+   "topic": "Loose ends",
+   "guideSection": "18. Java loose ends",
+   "promptHtml": "<pre><code>public class Ticket {\n    private static int nextId = 1;\n    private final int id;\n    public Ticket() { this.id = nextId; nextId++; }\n    public int id() { return this.id; }\n    public static int issued() { return nextId - 1; }\n}</code></pre>After <code>Ticket a = new Ticket(), b = new Ticket(), c = new Ticket();</code> what are <code>a.id()</code>, <code>c.id()</code>, and <code>Ticket.issued()</code>? Could <code>issued()</code> use <code>this.id</code>? Why or why not?",
+   "answerHtml": "a.id() = 1, c.id() = 3, Ticket.issued() = 3 (checked by running). No: a static method belongs to the class, not to an object, so there is no <code>this</code>.",
+   "rubric": [
+    "a.id() = 1, c.id() = 3, issued() = 3",
+    "No this inside a static method"
+   ],
+   "blanks": [
+    {
+     "label": "a.id()",
+     "accept": [
+      "1"
+     ]
+    },
+    {
+     "label": "c.id()",
+     "accept": [
+      "3"
+     ]
+    },
+    {
+     "label": "Ticket.issued()",
+     "accept": [
+      "3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "G5",
+   "part": "G",
+   "type": "written",
+   "title": "OSU components vs. the JCF",
+   "points": 8,
+   "minutes": 8,
+   "topic": "JCF",
+   "guideSection": "16. Java Collections Framework (JCF)",
+   "promptHtml": "Give the JCF behaviour, and the OSU components behaviour, for each: (a) removing from an empty queue or list; (b) adding a key that is already in a map; (c) calling a method the implementation does not want to support; (d) what <code>==</code> does on two objects.",
+   "answerHtml": "(a) JCF: an exception (for example <code>remove()</code> throws NoSuchElementException; <code>poll()</code> returns null). OSU: a precondition violation; the client is responsible, and behaviour is undefined (assert in tests). (b) JCF <code>put</code> replaces and returns the old value. OSU <code>add</code> requires the key is not already there. (c) JCF: optional operation, throws UnsupportedOperationException. OSU: no optional operations; every method in the interface works. (d) Both: compares references (is it the same object), never values. Use equals for values.",
+   "rubric": [
+    "(a) exception vs. precondition",
+    "(b) put replaces/returns old vs. add requires absent",
+    "(c) UnsupportedOperationException vs. no optional operations",
+    "(d) both compare references"
+   ],
+   "blanks": []
+  },
+  {
+   "id": "H1",
+   "part": "H",
+   "type": "written",
+   "title": "Count leaves of a BinaryTree",
+   "points": 10,
+   "minutes": 10,
+   "topic": "BinaryTree and BST",
+   "guideSection": "6. Binary trees and binary search trees",
+   "promptHtml": "Write <code>public static &lt;T&gt; int countLeaves(BinaryTree&lt;T&gt; t)</code> (@restores t) using kernel methods only and a single return. A leaf is a node with two empty subtrees.",
+   "answerHtml": "<pre><code>public static &lt;T&gt; int countLeaves(BinaryTree&lt;T&gt; t) {\n    int count = 0;\n    if (t.size() &gt; 0) {\n        BinaryTree&lt;T&gt; left = t.newInstance();\n        BinaryTree&lt;T&gt; right = t.newInstance();\n        T root = t.disassemble(left, right);\n        if (left.size() == 0 &amp;&amp; right.size() == 0) {\n            count = 1;\n        } else {\n            count = countLeaves(left) + countLeaves(right);\n        }\n        t.assemble(root, left, right);\n    }\n    return count;\n}</code></pre>Checked by running. The usual Midterm 1 mistakes: forgetting <code>t.assemble</code> (t is left empty) and using <code>t.height()</code> or <code>t.root()</code> when the question says kernel methods only.",
+   "rubric": [
+    "Kernel methods only (size, disassemble, assemble, newInstance)",
+    "Leaf test: both subtrees empty",
+    "t reassembled before return",
+    "Single return"
+   ],
+   "blanks": [
+    {
+     "label": "Leaves in a tree with root 1, left child 2 (leaf), right child 3 that has one left child 4",
+     "accept": [
+      "2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H2",
+   "part": "H",
+   "type": "written",
+   "title": "Heap operations",
+   "points": 10,
+   "minutes": 12,
+   "topic": "Sorting and heaps",
+   "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
+   "promptHtml": "(a) The heap (≤ order) in array form is [2, 5, 3, 9, 6, 4, 8]. Show the array after one <code>removeFirst</code>, and after a second one. (b) Show the result of <code>heapify</code> (bottom-up, ≤ order) on [9, 4, 7, 1, 8, 2, 3].",
+   "answerHtml": "(a) First: returns 2. Move the last entry (8) to the root and siftDown: swap with the smaller child 3, then with 4. Result <b>[3, 5, 4, 9, 6, 8]</b>. Second: returns 3. Move 8 to the root: swap with 4, stop (8 has no children). Result <b>[4, 5, 8, 9, 6]</b>.<br>(b) Heapify the subtrees from the bottom: index 2 (7 with children 2, 3) becomes 2; index 1 (4 with children 1, 8) becomes 1, and 4 sinks; then the root 9 sinks: swap with 1, then with 4. Result <b>[1, 4, 2, 9, 8, 7, 3]</b>. (Both checked by running.)",
+   "rubric": [
+    "Last entry moved to the root, then siftDown toward the smaller child",
+    "Heapify works bottom-up from the last internal node"
+   ],
+   "blanks": [
+    {
+     "label": "(a) array after first removeFirst",
+     "accept": [
+      "[3,5,4,9,6,8]",
+      "3,5,4,9,6,8"
+     ]
+    },
+    {
+     "label": "(a) array after second removeFirst",
+     "accept": [
+      "[4,5,8,9,6]",
+      "4,5,8,9,6"
+     ]
+    },
+    {
+     "label": "(b) heapify result",
+     "accept": [
+      "[1,4,2,9,8,7,3]",
+      "1,4,2,9,8,7,3"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H3",
+   "part": "H",
+   "type": "written",
+   "title": "BST insert and remove",
+   "points": 10,
+   "minutes": 12,
+   "topic": "BinaryTree and BST",
+   "guideSection": "6. Binary trees and binary search trees",
+   "promptHtml": "(a) Insert 50, 30, 70, 20, 40, 60, 80, 35, 45, 65 (in that order) into an empty BST. Draw it. (b) Remove 30 (replace it with the smallest key in its right subtree). (c) From the original tree, remove the root 50 the same way. What is the height after (c)?",
+   "answerHtml": "<pre><code>(a)            50\n           /        \\\n         30          70\n        /  \\        /  \\\n      20    40     60    80\n           /  \\      \\\n         35    45     65\n\n(b) remove 30: smallest in its right subtree is 35\n               50\n           /        \\\n         35          70\n        /  \\        /  \\\n      20    40     60    80\n              \\      \\\n               45     65\n\n(c) remove 50: smallest in its right subtree is 60\n               60\n           /        \\\n         30          70\n        /  \\        /  \\\n      20    40     65    80\n           /  \\\n         35    45</code></pre>Height after (c): <b>4</b> (60, 30, 40, 35). Note that 60's right child 65 moves up to replace 60 in 70's left subtree; this is what removeSmallest does.",
+   "rubric": [
+    "Correct shape for (a)",
+    "(b) 35 replaces 30, 40 keeps 45 as right child",
+    "(c) 60 becomes root, 65 takes 60's place under 70"
+   ],
+   "blanks": [
+    {
+     "label": "(c) height after removing 50",
+     "accept": [
+      "4"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H4",
+   "part": "H",
+   "type": "written",
+   "title": "Hashing by hand",
+   "points": 6,
+   "minutes": 6,
+   "topic": "Hashing",
+   "guideSection": "5. Hashing",
+   "promptHtml": "Hash table with 7 buckets, hash(x) = x, bucket = hash mod 7 (mathematical mod, always 0 to 6). Which bucket does each go in: 17, −4, 22, 35, −13, 9? Which two keys would Java's <code>%</code> place wrongly?",
+   "answerHtml": "17 → 3, −4 → 3, 22 → 1, 35 → 0, −13 → 1, 9 → 2. Java gives <code>-4 % 7 = -4</code> and <code>-13 % 7 = -6</code>, both illegal indexes. The fix: <code>int r = a % b; if (r &lt; 0) { r = r + b; }</code>. 17 and −4 collide in bucket 3, as do 22 and −13 in bucket 1.",
+   "rubric": [
+    "Uses mathematical mod (0 to 6)",
+    "Names -4 and -13 as the keys Java's % gets wrong"
+   ],
+   "blanks": [
+    {
+     "label": "bucket of 17",
+     "accept": [
+      "3"
+     ]
+    },
+    {
+     "label": "bucket of -4",
+     "accept": [
+      "3"
+     ]
+    },
+    {
+     "label": "bucket of 22",
+     "accept": [
+      "1"
+     ]
+    },
+    {
+     "label": "bucket of 35",
+     "accept": [
+      "0"
+     ]
+    },
+    {
+     "label": "bucket of -13",
+     "accept": [
+      "1"
+     ]
+    },
+    {
+     "label": "bucket of 9",
+     "accept": [
+      "2"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "H5",
+   "part": "H",
+   "type": "written",
+   "title": "Sum a Tree",
+   "points": 8,
+   "minutes": 10,
+   "topic": "Tree",
+   "guideSection": "10. Tree, BL, Statement, and Program",
+   "promptHtml": "Write <code>public static int sum(Tree&lt;Integer&gt; t)</code> (@restores t) for the general Tree component (a root and a sequence of subtrees). An empty tree sums to 0.",
+   "answerHtml": "<pre><code>public static int sum(Tree&lt;Integer&gt; t) {\n    int total = 0;\n    if (t.size() &gt; 0) {\n        Sequence&lt;Tree&lt;Integer&gt;&gt; children = t.newSequenceOfTree();\n        int root = t.disassemble(children);\n        total = root;\n        for (int i = 0; i &lt; children.length(); i++) {\n            total += sum(children.entry(i));\n        }\n        t.assemble(root, children);\n    }\n    return total;\n}</code></pre>Checked by running. Same shape as the BinaryTree methods, but with a loop over the sequence of children. <code>children.entry(i)</code> returns a reference, which is fine here because sum restores it.",
+   "rubric": [
+    "Empty tree gives 0",
+    "Disassemble into newSequenceOfTree, loop over every child",
+    "t reassembled before return"
+   ],
+   "blanks": []
+  }
+ ]
+}

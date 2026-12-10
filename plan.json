@@ -1,0 +1,119 @@
+{
+ "breakMinutesBetweenSessions": 10,
+ "sessions": [
+  {
+   "session": 1,
+   "title": "Warm-up: all multiple choice",
+   "questionIds": [
+    "A1",
+    "A2",
+    "A3",
+    "A4",
+    "A5",
+    "A6",
+    "A7",
+    "A8",
+    "A9",
+    "A10",
+    "A11",
+    "A12",
+    "A13",
+    "A14",
+    "A15",
+    "A16",
+    "A17",
+    "A18",
+    "A19",
+    "A20",
+    "A21",
+    "A22",
+    "A23",
+    "A24",
+    "A25",
+    "A26",
+    "A27",
+    "A28",
+    "A29",
+    "A30",
+    "A31",
+    "A32"
+   ],
+   "minutes": 84,
+   "note": "Take Part A cold. Then reread the study-guide sections for every question you missed."
+  },
+  {
+   "session": 2,
+   "title": "Recursive-descent parsing (confirmed on the exam)",
+   "questionIds": [
+    "C1",
+    "C2",
+    "C3",
+    "C4",
+    "C5",
+    "C6"
+   ],
+   "minutes": 130,
+   "note": "The most important block. Write every method on paper before checking. Redo any you missed before moving on."
+  },
+  {
+   "session": 3,
+   "title": "Statement, Program, and code generation",
+   "questionIds": [
+    "B3",
+    "D1",
+    "D2",
+    "F1",
+    "F2"
+   ],
+   "minutes": 91,
+   "note": "Read study guide sections 10 and 13 first if Statement kernel methods feel rusty."
+  },
+  {
+   "session": 4,
+   "title": "Contracts, kernels, and linked structures",
+   "questionIds": [
+    "B1",
+    "B2",
+    "E1",
+    "E2",
+    "E3"
+   ],
+   "minutes": 76,
+   "note": "Midterm 1 lost points here: duplicates in contracts and empty-case checks. Slow down on those."
+  },
+  {
+   "session": 5,
+   "title": "Java: common methods, JCF, I/O, loose ends",
+   "questionIds": [
+    "G1",
+    "G2",
+    "G3",
+    "G4",
+    "G5"
+   ],
+   "minutes": 62,
+   "note": "Short and high-yield. Know the OSU-vs-JCF differences cold."
+  },
+  {
+   "session": 6,
+   "title": "Trees, heaps, BSTs, and hashing",
+   "questionIds": [
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5"
+   ],
+   "minutes": 60,
+   "note": "Older material, so move quickly. Draw every tree."
+  },
+  {
+   "session": 7,
+   "title": "Final pass: redo everything you missed",
+   "questionIds": [],
+   "minutes": 45,
+   "note": "Use the Missed filter. Then read study guide section 19 (weak spots)."
+  }
+ ],
+ "totalMinutes": 548
+}
