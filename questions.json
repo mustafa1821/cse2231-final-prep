@@ -64,13 +64,13 @@
    "guideSection": "1. Reading contracts",
    "promptHtml": "A method's contract says <code>@clears q</code>, where <code>q</code> is a <code>Queue&lt;Integer&gt;</code>. Which is true?",
    "options": [
-    "The incoming value of q is ignored and the outgoing value is described by @ensures",
     "The incoming value of q may be used, and q is &lt;&gt; when the method returns",
     "q must be &lt;&gt; when the method is called",
+    "The incoming value of q is ignored and the outgoing value is described by @ensures",
     "q is restored"
    ],
-   "answerIndex": 1,
-   "explanationHtml": "<code>@clears</code>: the method can use the incoming value, and the outgoing value is the initial value, <code>&lt;&gt;</code> for a Queue. A is <code>@replaces</code>."
+   "answerIndex": 0,
+   "explanationHtml": "<code>@clears</code>: the method can use the incoming value, and the outgoing value is the initial value, <code>&lt;&gt;</code> for a Queue. \"Ignored\" describes <code>@replaces</code>."
   },
   {
    "id": "A2",
@@ -82,12 +82,12 @@
    "guideSection": "1. Reading contracts",
    "promptHtml": "Consider <code>for all x: integer where (x &gt; 5 and x &lt; 3) (x = 100)</code>. This statement is:",
    "options": [
-    "false, because 100 is not between 3 and 5",
     "true, because no x satisfies the where-clause",
     "undefined",
+    "false, because 100 is not between 3 and 5",
     "true only when x = 100"
    ],
-   "answerIndex": 1,
+   "answerIndex": 0,
    "explanationHtml": "No integer is both greater than 5 and less than 3, so the <code>for all</code> is <b>vacuously true</b>. Same idea as <code>smooth</code> with <code>s1 = &lt;7&gt;</code>."
   },
   {
@@ -102,8 +102,8 @@
    "options": [
     "is computed by a private method and checked after every call",
     "must be made true by the constructor and every kernel method, and may be assumed true at the start of every kernel method",
-    "describes how to interpret the fields as a mathematical value",
-    "is part of the kernel interface the client reads"
+    "is part of the kernel interface the client reads",
+    "describes how to interpret the fields as a mathematical value"
    ],
    "answerIndex": 1,
    "explanationHtml": "C describes the correspondence (abstraction function). The convention lives in the kernel class, not the interface, and no code computes it."
@@ -118,12 +118,12 @@
    "guideSection": "5. Hashing",
    "promptHtml": "Using hash function h(x) = 2x − 9 and a hash table of size m = 5, which bucket does x = 2 go in?",
    "options": [
-    "−5",
-    "0",
+    "1",
     "4",
-    "1"
+    "−5",
+    "0"
    ],
-   "answerIndex": 1,
+   "answerIndex": 3,
    "explanationHtml": "h(2) = −5, and −5 mod 5 = 0. Java's <code>-5 % 5</code> is also 0 here, but for h = −4, <code>%</code> would give −4, an illegal index, which is why we use <code>mod</code>."
   },
   {
@@ -136,12 +136,12 @@
    "guideSection": "6. Binary trees and binary search trees",
    "promptHtml": "The keys 1, 2, 3, 4, 5, 6, 7 are inserted, in that order, into an empty binary search tree. What is its height?",
    "options": [
-    "3",
-    "4",
     "7",
-    "log 7"
+    "3",
+    "log 7",
+    "4"
    ],
-   "answerIndex": 2,
+   "answerIndex": 0,
    "explanationHtml": "Sorted input makes every new key a right child: a chain of 7 nodes, so height 7. Insertion order decides a BST's shape."
   },
   {
@@ -154,12 +154,12 @@
    "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
    "promptHtml": "In the array embedding of a heap (index 0 is the root), what is the index of the parent of the node at index 9?",
    "options": [
-    "4",
+    "19",
     "5",
     "18",
-    "19"
+    "4"
    ],
-   "answerIndex": 0,
+   "answerIndex": 3,
    "explanationHtml": "Parent = (i − 1) / 2 = 8 / 2 = 4. Children of i are at 2i + 1 and 2i + 2: node 4 has children 9 and 10."
   },
   {
@@ -172,12 +172,12 @@
    "guideSection": "7. Sorting: SortingMachine, insertion sort, quicksort, heapsort",
    "promptHtml": "Which statement about heapsort is true?",
    "options": [
+    "It runs in about n log n time for every input",
     "It runs in about n² time on already-sorted input",
     "Building the heap with heapify takes about n log n time, and the n removals take about n time",
-    "It runs in about n log n time for every input",
     "It needs the tree to be heap ordered but not complete"
    ],
-   "answerIndex": 2,
+   "answerIndex": 0,
    "explanationHtml": "Heapify is about n; each of the n removals is a siftDown of about log n. Quicksort, not heapsort, has the n² worst case."
   },
   {
@@ -190,12 +190,12 @@
    "guideSection": "8. Linked data structures",
    "promptHtml": "Why does <code>Queue2</code> keep a smart node (<code>preFront</code>) in front of the first real node?",
    "options": [
-    "So <code>length</code> can be computed without a field",
     "So <code>enqueue</code> and <code>dequeue</code> have no special case for an empty queue",
+    "So the Node class can be static",
     "So the queue can be iterated in reverse",
-    "So the Node class can be static"
+    "So <code>length</code> can be computed without a field"
    ],
-   "answerIndex": 1,
+   "answerIndex": 0,
    "explanationHtml": "With a sentinel, <code>rear.next = p</code> always works, even when the queue is empty, because <code>rear</code> then points to the smart node."
   },
   {
@@ -208,12 +208,12 @@
    "guideSection": "9. Standard methods, aliasing, and iterators",
    "promptHtml": "Inside <code>for (T x : c) { ... }</code>, which is allowed by the course discipline?",
    "options": [
+    "<code>c.length()</code>",
     "<code>c.add(x)</code>",
     "<code>x.clear()</code>",
-    "<code>String s = x.toString();</code>",
-    "<code>c.length()</code>"
+    "<code>String s = x.toString();</code>"
    ],
-   "answerIndex": 2,
+   "answerIndex": 3,
    "explanationHtml": "Only calls on x that restore x. No call on c at all, not even one that restores c, and no change to x (Midterm 1, 1.10)."
   },
   {
@@ -226,12 +226,12 @@
    "guideSection": "10. Tree, BL, Statement, and Program",
    "promptHtml": "How many BLOCK nodes are in the abstract syntax tree of this single statement (not inside any block)?<pre>IF random THEN\n    move\nELSE\n    WHILE true DO\n        skip\n    END WHILE\nEND IF</pre>",
    "options": [
-    "1",
     "2",
-    "3",
-    "4"
+    "4",
+    "1",
+    "3"
    ],
-   "answerIndex": 2,
+   "answerIndex": 3,
    "explanationHtml": "IF_ELSE has two BLOCK children (THEN and ELSE). The WHILE inside the ELSE block has its own BLOCK child. 2 + 1 = 3."
   },
   {
@@ -244,10 +244,10 @@
    "guideSection": "10. Tree, BL, Statement, and Program",
    "promptHtml": "After <code>Condition c = s.disassembleWhile(b);</code> what is the value of <code>s</code>?",
    "options": [
-    "unchanged: still the WHILE statement",
+    "a CALL statement",
     "an empty BLOCK",
-    "the body block of the WHILE",
-    "a CALL statement"
+    "unchanged: still the WHILE statement",
+    "the body block of the WHILE"
    ],
    "answerIndex": 1,
    "explanationHtml": "Disassemble methods clear <code>this</code>: s becomes an empty BLOCK, and b receives the body."
@@ -262,12 +262,12 @@
    "guideSection": "10. Tree, BL, Statement, and Program",
    "promptHtml": "Why does <code>Program2.swapBody(b)</code> use three <code>transferFrom</code> calls instead of <code>Statement t = this.body; this.body = b; b = t;</code>?",
    "options": [
-    "transferFrom is faster than assignment",
-    "Assigning to the parameter b does not change the caller's variable, and this.body would become an alias of the caller's object",
+    "transferFrom checks the convention",
     "The assignment version does not compile",
-    "transferFrom checks the convention"
+    "Assigning to the parameter b does not change the caller's variable, and this.body would become an alias of the caller's object",
+    "transferFrom is faster than assignment"
    ],
-   "answerIndex": 1,
+   "answerIndex": 2,
    "explanationHtml": "Java passes references by value. Reassigning <code>b</code> changes only the local copy, and after <code>this.body = b</code> the program and the caller share one object."
   },
   {
@@ -281,11 +281,11 @@
    "promptHtml": "A context-free grammar is ambiguous if:",
    "options": [
     "some string in its language has more than one derivation",
-    "some string in its language has more than one derivation tree",
+    "it contains left recursion",
     "it has more than one start symbol",
-    "it contains left recursion"
+    "some string in its language has more than one derivation tree"
    ],
-   "answerIndex": 1,
+   "answerIndex": 3,
    "explanationHtml": "Every string with more than one rewrite step has many derivations (different orders). Ambiguity means more than one <b>tree</b>."
   },
   {
@@ -298,12 +298,12 @@
    "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
    "promptHtml": "Why can't the rule <code>expr → expr add-op term</code> be coded directly as a recursive-descent method?",
    "options": [
+    "The rule is ambiguous",
     "valueOfExpr would call itself first without consuming anything, recursing forever",
     "add-op is a terminal symbol",
-    "Recursive descent cannot handle precedence",
-    "The rule is ambiguous"
+    "Recursive descent cannot handle precedence"
    ],
-   "answerIndex": 0,
+   "answerIndex": 1,
    "explanationHtml": "Left recursion. Rewrite it as <code>expr → term { add-op term }</code> and use a while loop."
   },
   {
@@ -316,12 +316,12 @@
    "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
    "promptHtml": "In <code>valueOfExpr</code> for <code>expr → term { add-op term }</code>, why is the loop a <code>while</code> and not an <code>if</code>?",
    "options": [
-    "<code>{ }</code> means zero or more repetitions",
-    "<code>{ }</code> means optional (zero or one)",
     "To make + bind tighter than *",
-    "To consume the sentinel"
+    "To consume the sentinel",
+    "<code>{ }</code> means zero or more repetitions",
+    "<code>{ }</code> means optional (zero or one)"
    ],
-   "answerIndex": 0,
+   "answerIndex": 2,
    "explanationHtml": "<code>{ }</code> is zero or more, so a while. <code>[ ]</code> (optional) would be an if."
   },
   {
@@ -334,12 +334,12 @@
    "guideSection": "12. Recursive-descent parsing (confirmed on the exam)",
    "promptHtml": "In the boolean evaluator, a student writes <code>value = valueOfBoolExpr(tokens) &amp;&amp; valueOfBoolExpr(tokens);</code>. What goes wrong?",
    "options": [
+    "The result is negated",
     "Nothing; && evaluates both sides",
     "When the left side is false, the right side is never called, so its tokens are never consumed",
-    "It does not compile",
-    "The result is negated"
+    "It does not compile"
    ],
-   "answerIndex": 1,
+   "answerIndex": 2,
    "explanationHtml": "Java short-circuits <code>&amp;&amp;</code> and <code>||</code>. A parser must always consume its input, so evaluate both into variables first."
   },
   {
@@ -353,9 +353,9 @@
    "promptHtml": "<code>parseBlock</code> is reading <code>move turnleft END IF ...</code>. Which token makes it stop, and what happens to that token?",
    "options": [
     "<code>turnleft</code>; it is dequeued",
-    "<code>END</code>; it is dequeued and checked",
+    "<code>IF</code>; it starts a new statement",
     "<code>END</code>; it is left in the queue for the caller",
-    "<code>IF</code>; it starts a new statement"
+    "<code>END</code>; it is dequeued and checked"
    ],
    "answerIndex": 2,
    "explanationHtml": "END cannot start a statement, so the loop ends. parseBlock only peeks at it; parseIf (the caller) dequeues and checks it."
@@ -370,10 +370,10 @@
    "guideSection": "13. Code generation and the BugsWorld virtual machine",
    "promptHtml": "How many entries (slots) does the code generator produce for this whole program body, including HALT?<pre>WHILE true DO\n    move\nEND WHILE</pre>",
    "options": [
-    "4",
+    "7",
     "5",
     "6",
-    "7"
+    "4"
    ],
    "answerIndex": 2,
    "explanationHtml": "JUMP_IF_NOT_TRUE + address (2), MOVE (1), JUMP + address (2), HALT (1) = 6."
@@ -388,10 +388,10 @@
    "guideSection": "13. Code generation and the BugsWorld virtual machine",
    "promptHtml": "The VM is at a <code>JUMP_IF_NOT_NEXT_IS_WALL</code> at address 10, and the cell ahead is a wall. The next address examined is:",
    "options": [
-    "the address stored at 11",
-    "12",
     "11",
-    "0"
+    "12",
+    "0",
+    "the address stored at 11"
    ],
    "answerIndex": 1,
    "explanationHtml": "The condition is true, so JUMP_IF_NOT does not jump: skip the opcode and its address slot, pc + 2 = 12."
@@ -406,12 +406,12 @@
    "guideSection": "14. Interfaces, kernel design, Javadoc, and packages",
    "promptHtml": "Which of these may NOT appear in a Java interface (as used in this course)?",
    "options": [
-    "a static final constant",
     "an instance method header",
     "an instance variable",
+    "a static final constant",
     "an extends clause naming two interfaces"
    ],
-   "answerIndex": 2,
+   "answerIndex": 1,
    "explanationHtml": "Interfaces have no instance variables and no constructors. They can extend several interfaces."
   },
   {
@@ -424,12 +424,12 @@
    "guideSection": "14. Interfaces, kernel design, Javadoc, and packages",
    "promptHtml": "A kernel interface's methods should be minimal, functionally complete, and powerful enough to:",
    "options": [
-    "implement every secondary method in constant time",
     "check every kernel method's precondition and implement equals and toString",
-    "replace the Standard methods",
-    "avoid any need for an iterator"
+    "implement every secondary method in constant time",
+    "avoid any need for an iterator",
+    "replace the Standard methods"
    ],
-   "answerIndex": 1,
+   "answerIndex": 0,
    "explanationHtml": "Example: Queue's <code>length</code> lets a client check <code>dequeue</code>'s <code>this /= &lt;&gt;</code>."
   },
   {
@@ -442,12 +442,12 @@
    "guideSection": "15. Common methods: equals, hashCode, toString",
    "promptHtml": "A class declares <code>public boolean equals(Queue&lt;T&gt; q)</code>. What happens when a HashSet compares two of these queues?",
    "options": [
+    "It throws ClassCastException",
     "It calls this method",
     "It calls Object's equals(Object), comparing references, because this method overloads instead of overriding",
-    "It does not compile",
-    "It throws ClassCastException"
+    "It does not compile"
    ],
-   "answerIndex": 1,
+   "answerIndex": 2,
    "explanationHtml": "The parameter must be exactly <code>Object</code> to override. HashSet calls <code>equals(Object)</code>."
   },
   {
@@ -460,12 +460,12 @@
    "guideSection": "15. Common methods: equals, hashCode, toString",
    "promptHtml": "Why does <code>equals</code> check <code>obj instanceof Queue&lt;?&gt;</code> rather than <code>obj instanceof Queue&lt;T&gt;</code>?",
    "options": [
-    "T might be a primitive",
-    "Type erasure: generic type arguments don't exist at run time, so Queue&lt;T&gt; can't be checked",
+    "To allow null",
     "<code>&lt;?&gt;</code> is faster",
-    "To allow null"
+    "Type erasure: generic type arguments don't exist at run time, so Queue&lt;T&gt; can't be checked",
+    "T might be a primitive"
    ],
-   "answerIndex": 1,
+   "answerIndex": 2,
    "explanationHtml": "At run time a Queue&lt;String&gt; and a Queue&lt;Integer&gt; are both just Queue."
   },
   {
@@ -480,8 +480,8 @@
    "options": [
     "Unequal objects must have different hash codes",
     "If x.equals(y), then x.hashCode() == y.hashCode()",
-    "The hash code must be non-negative",
-    "It must use every field"
+    "It must use every field",
+    "The hash code must be non-negative"
    ],
    "answerIndex": 1,
    "explanationHtml": "Collisions between unequal objects are allowed. Equal objects must hash alike."
@@ -496,10 +496,10 @@
    "guideSection": "16. Java Collections Framework (JCF)",
    "promptHtml": "<code>java.util.Map&lt;String, Integer&gt; m</code> holds {(\"a\", 1)}. What does <code>m.put(\"a\", 5)</code> do?",
    "options": [
-    "Violates a precondition",
     "Throws an exception",
+    "Adds a second pair (\"a\", 5)",
     "Replaces the value with 5 and returns 1",
-    "Adds a second pair (\"a\", 5)"
+    "Violates a precondition"
    ],
    "answerIndex": 2,
    "explanationHtml": "Java's put adds or replaces and returns the old value (or null). OSU's add would require the key to be absent."
@@ -514,12 +514,12 @@
    "guideSection": "16. Java Collections Framework (JCF)",
    "promptHtml": "<code>List&lt;Integer&gt; nums = List.of(1, 2, 3); nums.add(4);</code> What happens?",
    "options": [
-    "nums becomes [1, 2, 3, 4]",
     "UnsupportedOperationException: add is an optional operation this list does not support",
+    "nums becomes [1, 2, 3, 4]",
     "Compile error",
     "ConcurrentModificationException"
    ],
-   "answerIndex": 1,
+   "answerIndex": 0,
    "explanationHtml": "Optional operations: an implementation may refuse them. List.of returns an unmodifiable list."
   },
   {
@@ -532,12 +532,12 @@
    "guideSection": "16. Java Collections Framework (JCF)",
    "promptHtml": "You put NaturalNumber objects in a <code>java.util.HashSet</code>, then call <code>increment()</code> on one while it is still in the set. What is the problem?",
    "options": [
-    "None",
-    "The set's size changes",
+    "increment throws an exception",
     "The element now sits in the bucket for its old hash code, so contains may no longer find it",
-    "increment throws an exception"
+    "None",
+    "The set's size changes"
    ],
-   "answerIndex": 2,
+   "answerIndex": 1,
    "explanationHtml": "Remove it (it.remove()), change it, then re-add it, as in HW 35's incrementAll."
   },
   {
@@ -550,12 +550,12 @@
    "guideSection": "17. Java I/O and exceptions",
    "promptHtml": "Which exception must be caught or declared with throws?",
    "options": [
-    "NumberFormatException",
     "NullPointerException",
-    "IOException",
-    "IndexOutOfBoundsException"
+    "IndexOutOfBoundsException",
+    "NumberFormatException",
+    "IOException"
    ],
-   "answerIndex": 2,
+   "answerIndex": 3,
    "explanationHtml": "IOException is checked. The others extend RuntimeException (unchecked)."
   },
   {
@@ -568,12 +568,12 @@
    "guideSection": "17. Java I/O and exceptions",
    "promptHtml": "A program writes a file with a <code>PrintWriter</code>, and the disk fills up halfway. What happens?",
    "options": [
-    "println throws IOException",
-    "Nothing visible unless the program calls checkError(), which returns true",
     "The program crashes",
-    "close() throws IOException"
+    "close() throws IOException",
+    "println throws IOException",
+    "Nothing visible unless the program calls checkError(), which returns true"
    ],
-   "answerIndex": 1,
+   "answerIndex": 3,
    "explanationHtml": "PrintWriter never throws. It records the error for checkError()."
   },
   {
@@ -587,9 +587,9 @@
    "promptHtml": "<pre>class Counter {\n    private static int total = 0;\n    private int mine = 0;\n    void bump() { total++; this.mine++; }\n}\nCounter a = new Counter(), b = new Counter();\na.bump(); a.bump(); b.bump();</pre>After these calls, total and b.mine are:",
    "options": [
     "3 and 1",
-    "2 and 1",
+    "3 and 3",
     "1 and 1",
-    "3 and 3"
+    "2 and 1"
    ],
    "answerIndex": 0,
    "explanationHtml": "One static <code>total</code> shared by all objects (3 bumps). Each object has its own <code>mine</code>; b bumped once."
@@ -604,12 +604,12 @@
    "guideSection": "18. Java loose ends",
    "promptHtml": "<code>final Queue&lt;Integer&gt; q = new Queue1L&lt;&gt;();</code> Which line does NOT compile?",
    "options": [
+    "<code>int n = q.length();</code>",
     "<code>q.enqueue(3);</code>",
     "<code>q.clear();</code>",
-    "<code>q = new Queue1L&lt;&gt;();</code>",
-    "<code>int n = q.length();</code>"
+    "<code>q = new Queue1L&lt;&gt;();</code>"
    ],
-   "answerIndex": 2,
+   "answerIndex": 3,
    "explanationHtml": "final fixes the reference, not the object. The object can still change."
   },
   {
@@ -622,9 +622,9 @@
    "guideSection": "18. Java loose ends",
    "promptHtml": "Inside the nested iterator class <code>List2Iterator</code>, what does <code>List2.this</code> refer to?",
    "options": [
-    "The iterator object",
-    "The List2 object that created the iterator",
     "The List2 class itself (static)",
+    "The List2 object that created the iterator",
+    "The iterator object",
     "The current node"
    ],
    "answerIndex": 1,

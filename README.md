@@ -9,6 +9,8 @@
 | `plan.json` | A 7-session plan: about 9 hours of work, about 10 hours with breaks. |
 | `study-guide.md` | The full study guide (all 20 sections). |
 | `tutor.md` | Instructions, the answer key, and the study guide in one file, for the Claude in Chrome tab. |
+| `review-questions.json`, `review-plan.json`, `review-notes.md` | The catch-up review of everything before Midterm 2: 11 units, each with short notes and questions. |
+| `PROMPT-review.md` | The prompt that adds the review section to the live site. |
 | `reference/practice-exam.html` | The one-page practice exam. Claude Code matches its look. |
 
 ## 1. Build the site
@@ -18,6 +20,10 @@
 3. Let it build. It tests the site locally, pushes to a public GitHub repo, and turns on Pages. It will need `gh auth login` done first.
 
 `tutor.md` stays out of the repo on purpose, because it's public.
+
+## 1b. Add the review
+
+Copy the review files, the updated `questions.json`, and the new `tutor.md` into the repo folder, run `claude` there, and paste in `PROMPT-review.md`.
 
 ## 2. Set up the tutor tab
 

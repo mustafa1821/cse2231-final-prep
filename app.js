@@ -29,8 +29,12 @@ const KEY = {
   theme: 'cse2231.theme',
   panel: 'cse2231.guidePanel',
   lastQ: 'cse2231.lastQ',
+  mcOrder: 'cse2231.mcOrder',
 };
 const APP_ID = 'cse2231-final-prep';
+// questions.json v2 reordered the practice-final MC options; picks saved before that point at the old order.
+const MC_ORDER = 2;
+const FINAL_MC_IDS = Array.from({ length: 32 }, (_, i) => 'A' + (i + 1));
 const DEFAULT_NAMES = ['Mustafa', 'Friend'];
 const LETTERS = 'ABCDEFGH';
 const WIDE = '(min-width: 1280px)';
@@ -39,7 +43,11 @@ const STATUS_LABEL = { none: 'not started', started: 'in progress', done: 'done'
 /* ============================================================
    State
    ============================================================ */
-const D = { exam: null, plan: null, qs: [], byId: {}, order: [], parts: [], sections: [], bySection: {}, guideIntro: '' };
+// qs/order/parts: practice final. rqs/rOrder/units: catch-up review. byId covers both.
+const D = {
+  exam: null, plan: null, qs: [], byId: {}, order: [], parts: [], sections: [], bySection: {}, guideIntro: '',
+  rExam: null, rPlan: null, rqs: [], rOrder: [], rParts: [], units: {},
+};
 
 function asObject(v) { return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
 let settings = loadSettings();
@@ -49,13 +57,31 @@ let timer = store.get(KEY.timer, null);
 const ui = {
   view: 'home', qid: store.get(KEY.lastQ, null), slug: null, filter: 'all',
   drawer: false, menu: false, tutorFor: null, confirm: null, modal: null,
-  panel: store.get(KEY.panel, true) !== false, escTab: false,
+  panel: store.get(KEY.panel, true) !== false, panelKind: 'guide', escTab: false,
+  unit: null, unitOpen: {},
 };
 
 function loadSettings() {
   const s = store.get(KEY.settings, null);
   if (!s || !Array.isArray(s.names)) return null;
-  return { names: [s.names[0] || DEFAULT_NAMES[0], s.names[1] || DEFAULT_NAMES[1]], active: s.active === 1 ? 1 : 0, pair: s.pair !== false };
+  return { names: [s.names[0] || DEFAULT_NAMES[0], s.names[1] || DEFAULT_NAMES[1]], active: s.active === 1 ? 1 : 0, pair: s.pair !== false, quick: s.quick === true };
+}
+function migrateMcPicks() {
+  if (store.get(KEY.mcOrder, 0) >= MC_ORDER) return;
+  [0, 1].forEach((p) => {
+    let changed = false;
+    FINAL_MC_IDS.forEach((id) => {
+      const e = progress[p][id];
+      if (e && e.choice != null) {
+        const keep = Object.assign({}, e);
+        delete keep.choice; delete keep.locked; delete keep.revealed;
+        progress[p][id] = keep;
+        changed = true;
+      }
+    });
+    if (changed) saveProgress(p);
+  });
+  store.set(KEY.mcOrder, MC_ORDER);
 }
 function saveSettings() { store.set(KEY.settings, settings); }
 function saveProgress(p) { store.set(KEY.progress(p), progress[p]); }
@@ -74,6 +100,33 @@ function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 function nameOf(p) { return (settings && settings.names[p]) || DEFAULT_NAMES[p]; }
 function peopleShown() { return settings.pair ? [0, 1] : [settings.active]; }
 function cur() { return D.byId[ui.qid] || D.qs[0]; }
+function isReview(q) { return q.sec === 'review'; }
+// In quick mode only core review questions count; the practice final always counts.
+function countable(q) { return !isReview(q) || !settings || !settings.quick || q.core; }
+function unitQs(u) { return D.rqs.filter((q) => q.part === u && countable(q)); }
+function partOf(q) { return isReview(q) ? D.units[q.part] : D.parts.find((p) => p.id === q.part) || { id: q.part, title: '' }; }
+function reviewSteps(units) {
+  const out = [];
+  units.forEach((u) => { out.push(u); unitQs(u).forEach((q) => out.push(q.id)); out.push(u + '/done'); });
+  return out;
+}
+function curHash() {
+  if (ui.view === 'notes') return ui.unit;
+  if (ui.view === 'summary') return ui.unit + '/done';
+  return ui.qid;
+}
+function reviewMinutes(units, quick) {
+  return units.reduce((a, u) => a + D.units[u].notesMinutes + D.rqs.filter((q) => q.part === u && (!quick || q.core)).reduce((b, q) => b + q.minutes, 0), 0);
+}
+function sessionLabel(id) { return typeof id === 'number' ? 'S' + id : id; }
+function nextSessionOf(id) {
+  if (typeof id === 'string') {
+    const i = D.rPlan.sessions.findIndex((s) => s.session === id);
+    return i >= 0 && i + 1 < D.rPlan.sessions.length ? D.rPlan.sessions[i + 1].session : D.plan.sessions[0].session;
+  }
+  return D.plan.sessions.some((s) => s.session === id + 1) ? id + 1 : null;
+}
+function findSession(id) { return (typeof id === 'string' ? D.rPlan.sessions : D.plan.sessions).find((s) => s.session === id); }
 function hrs(min) { const h = Math.floor(min / 60), m = min % 60; return h ? `${h} h${m ? ' ' + m + ' min' : ''}` : `${m} min`; }
 function compactIds(ids) { return ids.length > 6 ? `${ids[0]}–${ids[ids.length - 1]}` : ids.join(', '); }
 function fmtTime(ms) {
@@ -133,25 +186,40 @@ function status(p, q) {
 }
 function finished(p, q) { return ['done', 'shaky', 'missed'].includes(status(p, q)); }
 function matchesFilter(q) {
+  if (!countable(q)) return false;
   if (ui.filter === 'all') return true;
   const ss = peopleShown().map((p) => status(p, q));
   if (ui.filter === 'none') return ss.some((s) => s === 'none' || s === 'started');
   return ss.includes(ui.filter);
 }
 function redoIds() {
-  return D.order.filter((id) => [0, 1].some((p) => ['missed', 'shaky'].includes(status(p, D.byId[id]))));
+  return D.rOrder.concat(D.order).filter((id) => [0, 1].some((p) => ['missed', 'shaky'].includes(status(p, D.byId[id]))));
 }
 
 /* ============================================================
-   Navigation
+   Navigation (lists of hashes: question IDs, unit notes "R3", unit summaries "R3/done")
    ============================================================ */
 function navList() {
-  if (run && run.ids.includes(ui.qid)) return run.ids;
+  const h = curHash();
+  if (run && run.steps.includes(h)) return run.steps;
+  if (ui.view !== 'q' || isReview(cur())) {
+    const steps = reviewSteps(D.rParts.map((p) => p.id));
+    if (!steps.includes(h)) return D.rOrder;
+    if (ui.filter === 'all' || ui.view !== 'q') return steps;
+    const filtered = D.rOrder.filter((id) => matchesFilter(D.byId[id]));
+    return filtered.includes(h) ? filtered : steps;
+  }
   const filtered = D.order.filter((id) => matchesFilter(D.byId[id]));
-  return filtered.includes(ui.qid) ? filtered : D.order;
+  return filtered.includes(h) ? filtered : D.order;
 }
-function prevId() { const l = navList(); return l[l.indexOf(ui.qid) - 1] || null; }
-function nextId() { const l = navList(); const i = l.indexOf(ui.qid); return i >= 0 ? l[i + 1] || null : null; }
+function prevId() { const l = navList(); return l[l.indexOf(curHash()) - 1] || null; }
+function nextId() { const l = navList(); const i = l.indexOf(curHash()); return i >= 0 ? l[i + 1] || null : null; }
+function stepLabel(h) {
+  if (!h) return '';
+  if (D.units[h]) return `${h} notes`;
+  if (h.endsWith('/done')) return `${h.split('/')[0]} summary`;
+  return h;
+}
 
 function parseHash() {
   let h = '';
@@ -161,6 +229,9 @@ function parseHash() {
   if (h.startsWith('guide/')) return { view: 'guide', slug: h.slice(6) };
   const id = h.toUpperCase();
   if (D.byId[id]) return { view: 'q', qid: id };
+  if (D.units[id]) return { view: 'notes', unit: id };
+  const m = id.match(/^(R\d+)\/DONE$/);
+  if (m && D.units[m[1]]) return { view: 'summary', unit: m[1] };
   return { view: 'home' };
 }
 function go(hash) {
@@ -174,6 +245,7 @@ function route() {
   } else {
     ui.view = r.view;
     ui.slug = r.slug || null;
+    if (r.unit) ui.unit = r.unit;
     if (r.qid) { ui.qid = r.qid; store.set(KEY.lastQ, r.qid); }
   }
   if (!D.byId[ui.qid]) ui.qid = D.order[0];
@@ -184,7 +256,7 @@ function route() {
 /* ============================================================
    Rendering
    ============================================================ */
-const VIEWS = { home: viewHome, q: viewQuestion, guide: viewGuide, scores: viewScores, people: viewPeople };
+const VIEWS = { home: viewHome, q: viewQuestion, notes: viewNotes, summary: viewSummary, guide: viewGuide, scores: viewScores, people: viewPeople };
 
 function render(opts = {}) {
   const focus = saveFocus();
@@ -236,6 +308,8 @@ function focusModal() {
 }
 function pageTitle() {
   if (ui.view === 'q') return `${cur().id} · CSE 2231 final prep`;
+  if (ui.view === 'notes') return `${ui.unit} notes · CSE 2231 final prep`;
+  if (ui.view === 'summary') return `${ui.unit} summary · CSE 2231 final prep`;
   const names = { home: 'Study plan', guide: 'Study guide', scores: 'Scoreboard', people: 'People and data' };
   return `${names[ui.view] || ''} · CSE 2231 final prep`;
 }
@@ -249,7 +323,8 @@ function refreshSidebar() { const sb = $('#sidebar'); if (sb) { const y = sb.scr
 function renderHeader() {
   const qHref = '#' + (ui.qid || D.order[0] || '');
   const tabs = [['home', 'Plan', '#home'], ['q', 'Questions', qHref], ['guide', 'Guide', '#guide'], ['scores', 'Scores', '#scores']];
-  const links = tabs.map(([v, label, href]) => `<a href="${href}"${ui.view === v ? ' aria-current="page"' : ''}>${label}</a>`).join('');
+  const tabView = ['notes', 'summary'].includes(ui.view) ? 'q' : ui.view;
+  const links = tabs.map(([v, label, href]) => `<a href="${href}"${tabView === v ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   const who = settings ? `
       <div class="segs" role="group" aria-label="Active person">${[0, 1].map((p) => `<button type="button" class="seg${settings.active === p ? ' on' : ''}" data-act="person" data-p="${p}" aria-pressed="${settings.active === p}">${esc(nameOf(p))}</button>`).join('')}</div>
       <button type="button" class="chip pair-chip${settings.pair ? ' on' : ''}" data-act="pair" aria-pressed="${settings.pair}" title="Pair mode: two answer boxes per question">Pair</button>` : '';
@@ -268,8 +343,8 @@ function renderHeader() {
 function timerHtml() {
   if (!timer) return '';
   const paused = !timer.endAt;
-  const label = timer.kind === 'break' ? 'Break' : 'S' + timer.session;
-  return `<div class="timer ${timer.kind}" role="timer" aria-label="${timer.kind === 'break' ? 'Break' : 'Session ' + timer.session} time left">
+  const label = timer.kind === 'break' ? 'Break' : sessionLabel(timer.session);
+  return `<div class="timer k-${timer.kind}" role="timer" aria-label="${timer.kind === 'break' ? 'Break' : 'Session ' + timer.session} time left">
     <span class="tlabel">${label}</span><span id="timer-text" class="ttext">${fmtTime(timerLeft())}</span>
     <button type="button" class="icon sm" data-act="${paused ? 'timer-resume' : 'timer-pause'}" aria-label="${paused ? 'Resume' : 'Pause'} timer" title="${paused ? 'Resume' : 'Pause'}">${paused ? '▶' : '❚❚'}</button>
     <button type="button" class="icon sm" data-act="timer-stop" aria-label="Stop timer" title="Stop">■</button>
@@ -283,11 +358,35 @@ function viewHome() {
     <header class="pagehead">
       <p class="kicker">CSE 2231 · Software II · Final exam</p>
       <h1>Study plan</h1>
-      <p class="lede">${D.plan.sessions.length} sessions, about ${hrs(work)} of work plus ${D.plan.breakMinutesBetweenSessions}-minute breaks. Write every answer on paper or in the box before you reveal it, since the exam is on paper.</p>
+      <p class="lede">Write every answer on paper or in the box before you reveal it, since the exam is on paper.</p>
       ${runBanner()}
     </header>
-    <ol class="sessions">${D.plan.sessions.map(sessionCard).join('')}</ol>
+    ${reviewBlock()}
+    <section class="planblock" aria-labelledby="final-h">
+      <p class="kicker">Then</p>
+      <h2 id="final-h">Practice final</h2>
+      <p class="lede">${D.plan.sessions.length} sessions, about ${hrs(work)} of work plus ${D.plan.breakMinutesBetweenSessions}-minute breaks.</p>
+      <ol class="sessions">${D.plan.sessions.map(sessionCard).join('')}</ol>
+    </section>
   </div>`;
+}
+function reviewBlock() {
+  const units = D.rParts.map((p) => p.id);
+  const hours = (quick) => (reviewMinutes(units, quick) / 60).toFixed(1);
+  const mode = (quick, label) => `<button type="button" class="seg${settings.quick === quick ? ' on' : ''}" data-act="quick" data-v="${quick ? 1 : 0}" aria-pressed="${settings.quick === quick}">${label} · about ${hours(quick)} hours</button>`;
+  return `<section class="planblock review-block" aria-labelledby="review-h">
+    <p class="kicker">Start here</p>
+    <h2 id="review-h">Catch-up review</h2>
+    <p class="lede">Everything before Midterm 2 in ${units.length} short units. Each unit opens with a few minutes of notes, then its questions.</p>
+    <div class="segs modes" role="group" aria-label="Review length">${mode(false, 'Full review')}${mode(true, 'Quick review')}</div>
+    <p class="hint">${settings.quick ? `Quick review: only the core questions (all multiple choice plus ${D.rqs.filter((q) => q.core && q.type === 'written').length} written), ${D.rqs.filter((q) => q.core).reduce((a, q) => a + q.points, 0)} points.` : `Full review: all ${D.rqs.length} questions, ${D.rExam.totalPoints} points.`}</p>
+    <ol class="sessions">${D.rPlan.sessions.map(sessionCard).join('')}</ol>
+    <p class="overlap">If you did the review, sessions 4 and 6 of the main plan overlap with it. Do only their written questions.</p>
+  </section>`;
+}
+function sessionIds(s) {
+  if (s.units) return s.units.flatMap((u) => unitQs(u).map((q) => q.id));
+  return s.questionIds.length ? s.questionIds : redoIds();
 }
 function runBanner() {
   if (!run) return '';
@@ -296,11 +395,15 @@ function runBanner() {
     <button type="button" class="btn" data-act="session-exit">End session</button></div>`;
 }
 function sessionCard(s) {
-  const redo = !s.questionIds.length;
-  const ids = redo ? redoIds() : s.questionIds;
+  const review = !!s.units;
+  const redo = !review && !s.questionIds.length;
+  const ids = sessionIds(s);
   const active = run && run.session === s.session;
-  const meta = redo ? `${s.minutes} min · ${ids.length} question${ids.length === 1 ? '' : 's'} marked missed or shaky right now`
-    : `${s.minutes} min · ${ids.length} question${ids.length === 1 ? '' : 's'}: ${compactIds(ids)}`;
+  const minutes = review ? Math.round(reviewMinutes(s.units, settings.quick)) : s.minutes;
+  const plural = ids.length === 1 ? '' : 's';
+  const meta = redo ? `${minutes} min · ${ids.length} question${plural} marked missed or shaky right now (review and final)`
+    : review ? `${minutes} min · units ${s.units.join(', ')} · ${ids.length} question${plural}`
+      : `${minutes} min · ${ids.length} question${plural}: ${compactIds(ids)}`;
   const bars = redo ? '' : `<ul class="sprog">${[0, 1].map((p) => {
     const n = ids.filter((id) => finished(p, D.byId[id])).length;
     return `<li><span class="who">${esc(nameOf(p))}</span><div class="bar${n === ids.length ? ' ok' : ''}" role="img" aria-label="${esc(nameOf(p))}: ${n} of ${ids.length} done"><span style="width:${(100 * n / ids.length).toFixed(1)}%"></span></div><span>${n}/${ids.length}</span></li>`;
@@ -309,74 +412,164 @@ function sessionCard(s) {
     ? `<button type="button" class="btn primary" data-act="session-resume">Resume</button><button type="button" class="btn" data-act="session-start" data-n="${s.session}">Restart timer</button>`
     : `<button type="button" class="btn${run ? '' : ' primary'}" data-act="session-start" data-n="${s.session}"${redo && !ids.length ? ' disabled' : ''}>Start</button>`;
   return `<li class="session${active ? ' current' : ''}">
-    <div class="snum" aria-hidden="true">${s.session}</div>
+    <div class="snum${review ? ' r' : ''}" aria-hidden="true">${s.session}</div>
     <div><h2>${esc(s.title)}</h2><p class="meta">${meta}</p><p class="note">${esc(s.note)}</p>${bars}</div>
     <div class="sact">${btns}</div>
   </li>`;
 }
 
-/* ---------- question view ---------- */
-function viewQuestion() {
-  const q = cur();
-  return `<div class="layout${ui.panel ? ' with-panel' : ''}">
+/* ---------- question, notes, and summary views (share the sidebar layout) ---------- */
+function shell(main, panel) {
+  return `<div class="layout${panel ? ' with-panel' : ''}">
     <aside class="sidebar${ui.drawer ? ' open' : ''}" id="sidebar" aria-label="Question list">${sidebarHtml()}</aside>
     <main class="qmain" id="main">
       <button type="button" class="btn drawer-btn" data-act="drawer" aria-expanded="${ui.drawer}" aria-controls="sidebar">${ui.drawer ? 'Hide' : 'Show'} question list</button>
-      ${runStrip(q)}
-      ${questionHtml(q)}
+      ${runStrip()}
+      ${main}
     </main>
-    ${ui.panel ? panelHtml(q) : ''}
+    ${panel}
   </div>`;
+}
+function viewQuestion() {
+  const q = cur();
+  return shell(questionHtml(q), ui.panel ? panelHtml(q) : '');
+}
+function stepButtons(finishLabel) {
+  const next = nextId(), prev = prevId();
+  const inRun = run && run.steps.includes(curHash());
+  const nextBtn = next ? `<button type="button" class="btn primary" data-act="next" data-k="next">${D.byId[next] ? 'Next →' : `Next: ${esc(stepLabel(next))} →`}</button>`
+    : inRun ? `<button type="button" class="btn primary" data-act="session-finish" data-k="next">Finish session</button>`
+      : `<button type="button" class="btn" disabled>${finishLabel || 'Next →'}</button>`;
+  return { prevBtn: `<button type="button" class="btn" data-act="prev" data-k="prev"${prev ? '' : ' disabled'}>← Previous</button>`, nextBtn };
+}
+function viewNotes() {
+  const u = D.units[ui.unit];
+  const first = unitQs(u.id)[0];
+  const sect = D.bySection[u.guideSection];
+  const { prevBtn } = stepButtons();
+  const startHref = first ? '#' + first.id : '#' + u.id + '/done';
+  return shell(`<article class="notes" aria-labelledby="qh">
+    <div class="qtop">
+      <p class="qmeta"><span class="qid">${u.id}</span>Catch-up review · unit ${D.rParts.indexOf(u) + 1} of ${D.rParts.length} · about ${u.notesMinutes} min read</p>
+      <a class="link-btn" href="${startHref}" data-k="skip">Skip notes →</a>
+    </div>
+    <h1 id="qh">${esc(u.title)}</h1>
+    <p class="topic">${esc(u.meetings)}</p>
+    <div class="prose guide unit-notes">${u.notesHtml}</div>
+    <footer class="qfoot">
+      ${prevBtn}
+      <div class="mid">${sect ? `<a class="btn ghost" href="#guide/${sect.slug}">Study guide: ${esc(sect.title)}</a>` : ''}</div>
+      <a class="btn primary" href="${startHref}" data-k="next">Start questions →</a>
+    </footer>
+  </article>`, '');
+}
+function unitTally(p, u) {
+  const qs = unitQs(u);
+  let got = 0, tried = 0;
+  qs.forEach((q) => { const s = score(p, q); if (s != null) { got += s; tried += q.points; } });
+  return { qs, got, tried, total: qs.reduce((a, q) => a + q.points, 0), missed: qs.filter((q) => status(p, q) === 'missed'), shaky: qs.filter((q) => status(p, q) === 'shaky') };
+}
+function viewSummary() {
+  const u = D.units[ui.unit];
+  const { prevBtn, nextBtn } = stepButtons('Done');
+  const cards = peopleShown().map((p) => {
+    const t = unitTally(p, u.id);
+    const list = (qs, label) => qs.length ? `<p class="hint">${label}</p><ul class="mlist">${qs.map((q) => `<li><a href="#${q.id}">${q.id}: ${esc(q.label)}</a></li>`).join('')}</ul>` : '';
+    return `<section class="col">
+      <div class="colhead"><h2>${esc(nameOf(p))}</h2><span class="score">${t.got} / ${t.total}</span></div>
+      <div class="bar${t.got === t.total ? ' ok' : ''}" role="img" aria-label="${t.got} of ${t.total} points"><span style="width:${t.total ? (100 * t.got / t.total).toFixed(1) : 0}%"></span></div>
+      ${t.tried < t.total ? `<p class="hint">${t.total - t.tried} points not revealed yet.</p>` : ''}
+      ${list(t.missed, 'Missed:')}${list(t.shaky, 'Shaky:')}
+      ${!t.missed.length && !t.shaky.length ? '<p class="result ok">Nothing missed in this unit.</p>' : ''}
+    </section>`;
+  }).join('');
+  return shell(`<article class="summary" aria-labelledby="qh">
+    <p class="qmeta"><span class="qid">${u.id}</span>Unit summary${settings.quick ? ' · quick review' : ''}</p>
+    <h1 id="qh">${esc(u.title)}: done</h1>
+    <div class="cols${peopleShown().length > 1 ? ' pair' : ''}">${cards}</div>
+    <footer class="qfoot">${prevBtn}<div class="mid"><a class="btn ghost" href="#${u.id}">Reread notes</a></div>${nextBtn}</footer>
+  </article>`, '');
 }
 function sidebarHtml() {
   const filters = [['all', 'All'], ['none', 'Not started'], ['missed', 'Missed'], ['shaky', 'Shaky']];
   const chips = filters.map(([f, l]) => `<button type="button" class="chip${ui.filter === f ? ' on' : ''}" data-act="filter" data-f="${f}" aria-pressed="${ui.filter === f}">${l}</button>`).join('');
   const legend = `<p class="legend" aria-hidden="true">${settings.pair ? `<span>Dots: ${esc(nameOf(0))}, then ${esc(nameOf(1))}</span>` : ''}<span><i class="dot"></i>new</span><span><i class="dot done"></i>done</span><span><i class="dot shaky"></i>shaky</span><span><i class="dot missed"></i>missed</span></p>`;
+  const units = D.rParts.map(unitGroup).join('');
   const parts = D.parts.map((part) => {
     const qs = D.qs.filter((q) => q.part === part.id && matchesFilter(q));
     if (!qs.length) return '';
     return `<div class="spart"><h3>${part.id}. ${esc(part.title)}</h3><ul>${qs.map(sideItem).join('')}</ul></div>`;
   }).join('');
-  return `<div class="filters" role="group" aria-label="Filter questions">${chips}</div>${legend}${parts || '<p class="empty">Nothing matches this filter.</p>'}`;
+  return `<div class="filters" role="group" aria-label="Filter questions">${chips}</div>${legend}
+    <h2 class="sgroup">Review${settings.quick ? ' <span>(quick)</span>' : ''}</h2>${units || '<p class="empty">Nothing matches this filter.</p>'}
+    <h2 class="sgroup">Practice final</h2>${parts || '<p class="empty">Nothing matches this filter.</p>'}`;
+}
+function unitGroup(u) {
+  const all = unitQs(u.id);
+  const qs = all.filter(matchesFilter);
+  if (ui.filter !== 'all' && !qs.length) return '';
+  const here = (['notes', 'summary'].includes(ui.view) && ui.unit === u.id) || (ui.view === 'q' && cur().part === u.id);
+  const open = ui.unitOpen[u.id] != null ? ui.unitOpen[u.id] : here || ui.filter !== 'all';
+  const done = all.filter((q) => finished(settings.active, q)).length;
+  const notesCur = ui.view === 'notes' && ui.unit === u.id;
+  const sumCur = ui.view === 'summary' && ui.unit === u.id;
+  return `<details class="unit" data-unit="${u.id}"${open ? ' open' : ''}>
+    <summary><span class="sid">${u.id}</span><span class="stitle">${esc(u.title)}</span><span class="ucount" title="${esc(nameOf(settings.active))}: ${done} of ${all.length} done">${done}/${all.length}</span></summary>
+    <ul>
+      <li><a href="#${u.id}" class="sq sub${notesCur ? ' cur' : ''}"${notesCur ? ' aria-current="true"' : ''}><span class="sid">≡</span><span class="stitle">Notes</span><span></span></a></li>
+      ${qs.map(sideItem).join('')}
+      ${sumCur ? `<li><a href="#${u.id}/done" class="sq sub cur" aria-current="true"><span class="sid">✓</span><span class="stitle">Summary</span><span></span></a></li>` : ''}
+    </ul>
+  </details>`;
 }
 function sideItem(q) {
-  const isCur = q.id === ui.qid;
+  const isCur = ui.view === 'q' && q.id === ui.qid;
   const inRun = run && run.ids.includes(q.id);
   const dots = peopleShown().map((p) => {
     const s = status(p, q);
     return `<span class="dot ${s}" title="${esc(nameOf(p))}: ${STATUS_LABEL[s]}"></span>`;
   }).join('');
   const sr = peopleShown().map((p) => `${nameOf(p)}: ${STATUS_LABEL[status(p, q)]}`).join(', ');
-  return `<li><a href="#${q.id}" class="sq${isCur ? ' cur' : ''}${inRun ? ' inrun' : ''}"${isCur ? ' aria-current="true"' : ''}>
-    <span class="sid">${q.id}</span><span class="stitle">${esc(q.type === 'mc' ? q.topic : q.title)}</span>
-    <span class="dots" aria-hidden="true">${dots}</span><span class="sr-only">${esc(sr)}</span></a></li>`;
+  const sid = isReview(q) ? q.id.split('-')[1] : q.id;
+  return `<li><a href="#${q.id}" class="sq${isReview(q) ? ' sub' : ''}${isCur ? ' cur' : ''}${inRun ? ' inrun' : ''}"${isCur ? ' aria-current="true"' : ''}>
+    <span class="sid">${sid}</span><span class="stitle">${esc(q.label)}</span>
+    <span class="dots" aria-hidden="true">${dots}</span><span class="sr-only">${esc(q.id + '. ' + sr)}</span></a></li>`;
 }
-function runStrip(q) {
+function runStrip() {
   if (!run) return '';
-  const i = run.ids.indexOf(q.id);
+  const h = curHash();
+  const i = run.steps.indexOf(h);
+  const name = `Session ${run.session}`;
   if (i < 0) {
-    return `<div class="runstrip"><span>Session ${run.session} is running. This question isn't in it.</span><button type="button" class="btn sm" data-act="session-resume">Back to session</button></div>`;
+    return `<div class="runstrip"><span>${name} is running. This page isn't in it.</span><button type="button" class="btn sm" data-act="session-resume">Back to session</button></div>`;
   }
   const done = run.ids.filter((id) => peopleShown().every((p) => finished(p, D.byId[id]))).length;
-  return `<div class="runstrip"><span><strong>Session ${run.session}</strong> · question ${i + 1} of ${run.ids.length}</span>
-    <div class="bar" role="img" aria-label="${done} of ${run.ids.length} finished"><span style="width:${(100 * done / run.ids.length).toFixed(1)}%"></span></div>
+  let where;
+  if (run.units) {
+    const u = h.split(/[-/]/)[0];
+    const uq = run.ids.filter((id) => D.byId[id].part === u);
+    where = `unit ${u} (${run.units.indexOf(u) + 1} of ${run.units.length}) · ${D.units[h] ? 'notes' : h.endsWith('/done') ? 'summary' : `question ${uq.indexOf(h) + 1} of ${uq.length}`}`;
+  } else {
+    where = `question ${run.ids.indexOf(h) + 1} of ${run.ids.length}`;
+  }
+  return `<div class="runstrip"><span><strong>${name}</strong> · ${where}</span>
+    <div class="bar" role="img" aria-label="${done} of ${run.ids.length} questions finished"><span style="width:${(100 * done / Math.max(1, run.ids.length)).toFixed(1)}%"></span></div>
     <button type="button" class="link" data-act="session-exit">Leave session</button></div>`;
 }
 function questionHtml(q) {
-  const part = D.parts.find((p) => p.id === q.part) || { id: q.part, title: '' };
+  const part = partOf(q);
+  const review = isReview(q);
   const revealed = viewRevealed(q.id);
   const ps = peopleShown();
   const pairCls = ps.length > 1 ? ' pair' : '';
   const sect = D.bySection[q.guideSection];
-  const next = nextId(), prev = prevId();
-  const inRun = run && run.ids.includes(q.id);
-  const nextBtn = next ? `<button type="button" class="btn primary" data-act="next" data-k="next">Next →</button>`
-    : inRun ? `<button type="button" class="btn primary" data-act="session-finish" data-k="next">Finish session</button>`
-      : `<button type="button" class="btn" disabled>Next →</button>`;
+  const { prevBtn, nextBtn } = stepButtons();
+  const order = review ? D.rOrder : D.order;
+  const where = review ? `Review ${part.id}: ${esc(part.title)}` : `Part ${part.id}: ${esc(part.title)}`;
   return `<article class="question" aria-labelledby="qh">
     <div class="qtop">
-      <p class="qmeta"><span class="qid">${q.id}</span>Part ${part.id}: ${esc(part.title)} · ${q.points} pts · about ${q.minutes} min · ${D.order.indexOf(q.id) + 1} of ${D.order.length}</p>
-      <div class="qtop-actions">${ui.panel || !sect ? '' : '<button type="button" class="btn ghost wide-only" data-act="panel-toggle">Show guide panel</button>'}${tutorBtn()}</div>
+      <p class="qmeta"><span class="qid">${q.id}</span>${where} · ${q.points} pts · about ${q.minutes} min · ${order.indexOf(q.id) + 1} of ${order.length}${review && !q.core ? ' · extra' : ''}</p>
+      <div class="qtop-actions">${ui.panel || !sect ? '' : '<button type="button" class="btn ghost wide-only" data-act="panel-toggle">Show side panel</button>'}${tutorBtn()}</div>
     </div>
     <h1 id="qh">${q.type === 'mc' ? 'Question ' + q.id : esc(q.title)}</h1>
     <p class="topic">${esc(q.topic)}</p>
@@ -386,8 +579,9 @@ function questionHtml(q) {
     ${revealed ? keyHtml(q) : revealBar(q)}
     ${revealed && q.type === 'written' ? `<h2 class="sub">Grade yourself against the checklist</h2><div class="cols${pairCls}">${ps.map((p) => gradeCol(p, q)).join('')}</div>` : ''}
     <footer class="qfoot">
-      <button type="button" class="btn" data-act="prev" data-k="prev"${prev ? '' : ' disabled'}>← Previous</button>
+      ${prevBtn}
       <div class="mid">
+        ${review ? `<a class="btn ghost" href="#${q.part}" data-act="notes-link">Notes for this unit</a>` : ''}
         <a class="btn ghost" href="#guide${sect ? '/' + sect.slug : ''}" data-act="guide-link">Open study guide section</a>
         ${revealed ? retryHtml() : ''}
       </div>
@@ -452,7 +646,7 @@ function personCol(p, q, revealed) {
 }
 function mcResult(p, q) {
   const e = ent(p, q.id);
-  if (e.choice == null) return '<p class="result bad">No answer · 0/3</p>';
+  if (e.choice == null) return `<p class="result bad">No answer · 0/${q.points}</p>`;
   const right = e.choice === q.answerIndex;
   return `<p class="result ${right ? 'ok' : 'bad'}">${right ? '✓ Right' : '✗ Picked ' + LETTERS[e.choice]} · ${right ? q.points : 0}/${q.points}</p>`;
 }
@@ -521,11 +715,16 @@ function tutorBtn() {
 }
 function panelHtml(q) {
   const s = D.bySection[q.guideSection];
-  return `<aside class="gpanel" id="gpanel" aria-label="Study guide section" tabindex="-1">
-    <div class="gphead"><p class="kicker">Study guide</p><div>
-      ${s ? `<a class="btn sm" href="#guide/${s.slug}">Full view</a>` : ''}
+  const notes = ui.panelKind === 'notes' && isReview(q);
+  const u = notes ? D.units[q.part] : null;
+  const switchBtn = isReview(q)
+    ? `<button type="button" class="btn sm" data-act="panel-kind" data-v="${notes ? 'guide' : 'notes'}">${notes ? 'Study guide' : 'Unit notes'}</button>` : '';
+  const full = notes ? `<a class="btn sm" href="#${u.id}">Full view</a>` : s ? `<a class="btn sm" href="#guide/${s.slug}">Full view</a>` : '';
+  const body = notes ? `<h2>${u.id}. ${esc(u.title)}</h2><p class="topic">${esc(u.meetings)}</p>${u.notesHtml}` : s ? s.html : '<p>No matching section.</p>';
+  return `<aside class="gpanel" id="gpanel" aria-label="${notes ? 'Unit notes' : 'Study guide section'}" tabindex="-1">
+    <div class="gphead"><p class="kicker">${notes ? 'Unit notes' : 'Study guide'}</p><div>${switchBtn}${full}
       <button type="button" class="btn sm" data-act="panel-toggle">Hide</button></div></div>
-    <div class="prose guide">${s ? s.html : '<p>No matching section.</p>'}</div>
+    <div class="prose guide">${body}</div>
   </aside>`;
 }
 
@@ -544,34 +743,50 @@ function viewGuide() {
 function viewScores() {
   return `<div class="page">
     <header class="pagehead"><p class="kicker">Results</p><h1>Scoreboard</h1>
-    <p class="lede">Points from revealed questions, out of ${D.exam.totalPoints}. Written questions use your checklist score or your override.</p></header>
+    <p class="lede">Points from revealed questions. Written questions use your checklist score or your override.${settings.quick ? ' The review counts only core questions while quick review is on.' : ''}</p></header>
     <div class="scards">${[0, 1].map(scoreCard).join('')}</div>
   </div>`;
 }
-function scoreCard(p) {
-  let earned = 0, revealed = 0;
-  const lost = {}, missed = [];
-  const bars = D.parts.map((part) => {
-    const qs = D.qs.filter((q) => q.part === part.id);
-    const total = qs.reduce((a, q) => a + q.points, 0);
+// Tally one section (groups = units or parts) for one person; topics lost go into the shared `lost` map.
+function sectionTally(p, groups, qsOf, lost, missed) {
+  let earned = 0, revealed = 0, tried = 0, total = 0, count = 0;
+  const bars = groups.map((g) => {
+    const qs = qsOf(g.id);
+    const gTotal = qs.reduce((a, q) => a + q.points, 0);
     let got = 0;
     qs.forEach((q) => {
       const s = score(p, q);
-      if (s != null) { got += s; revealed++; lost[q.topic] = (lost[q.topic] || 0) + (q.points - s); }
+      if (s != null) { got += s; revealed++; tried += q.points; lost[q.topic] = (lost[q.topic] || 0) + (q.points - s); }
       if (status(p, q) === 'missed') missed.push(q);
     });
-    earned += got;
-    return `<li><div class="bl"><span>${part.id}. ${esc(part.title)}</span><span>${got} / ${total}</span></div>
-      <div class="bar" role="img" aria-label="${got} of ${total} points"><span style="width:${total ? (100 * got / total).toFixed(1) : 0}%"></span></div></li>`;
+    earned += got; total += gTotal; count += qs.length;
+    return `<li><div class="bl"><span>${g.id}. ${esc(g.title)}</span><span>${got} / ${gTotal}</span></div>
+      <div class="bar" role="img" aria-label="${got} of ${gTotal} points"><span style="width:${gTotal ? (100 * got / gTotal).toFixed(1) : 0}%"></span></div></li>`;
   }).join('');
+  return { earned, revealed, tried, total, count, bars };
+}
+function totalHtml(label, t) {
+  return `<div class="total"><p class="tlabel">${label}</p><p class="big">${t.earned}<small> / ${t.total}</small></p>
+    <p class="hint">${t.revealed} of ${t.count} revealed${t.tried ? ` · ${Math.round(100 * t.earned / t.tried)}% of the points tried` : ''}</p></div>`;
+}
+function scoreCard(p) {
+  const lost = {}, missedR = [], missedF = [];
+  const rev = sectionTally(p, D.rParts, unitQs, lost, missedR);
+  // The review total comes from the JSON (all questions) or from the core questions in quick mode.
+  rev.total = settings.quick ? D.rqs.filter((q) => q.core).reduce((a, q) => a + q.points, 0) : D.rExam.totalPoints;
+  const fin = sectionTally(p, D.parts, (id) => D.qs.filter((q) => q.part === id), lost, missedF);
+  fin.total = D.exam.totalPoints;
   const topics = Object.entries(lost).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 6);
   const topicHtml = topics.length ? `<ol class="tlist">${topics.map(([t, v]) => `<li>${esc(t)}: <strong>${v}</strong> point${v === 1 ? '' : 's'} lost</li>`).join('')}</ol>` : '<p class="hint">No points lost yet.</p>';
-  const missedHtml = missed.length ? `<ul class="mlist">${missed.map((q) => `<li><a href="#${q.id}">${q.id}: ${esc(q.type === 'mc' ? q.topic : q.title)}</a>${score(p, q) != null ? ` <span class="hint">(${score(p, q)}/${q.points})</span>` : ''}</li>`).join('')}</ul>` : '<p class="hint">Nothing missed yet.</p>';
+  const list = (qs) => `<ul class="mlist">${qs.map((q) => `<li><a href="#${q.id}">${q.id}: ${esc(q.label)}</a>${score(p, q) != null ? ` <span class="hint">(${score(p, q)}/${q.points})</span>` : ''}</li>`).join('')}</ul>`;
+  const missedHtml = missedR.length || missedF.length
+    ? `${missedR.length ? `<p class="hint">Review</p>${list(missedR)}` : ''}${missedF.length ? `<p class="hint">Practice final</p>${list(missedF)}` : ''}`
+    : '<p class="hint">Nothing missed yet.</p>';
   return `<section class="scard">
     <h2>${esc(nameOf(p))}</h2>
-    <p class="big">${earned}<small> / ${D.exam.totalPoints}</small></p>
-    <p class="hint">${revealed} of ${D.qs.length} questions revealed${revealed ? ` · ${Math.round(100 * earned / Math.max(1, D.qs.filter((q) => score(p, q) != null).reduce((a, q) => a + q.points, 0)))}% of the points tried` : ''}</p>
-    <h3>Points by part</h3><ul class="pbars">${bars}</ul>
+    <div class="totals">${totalHtml(`Catch-up review${settings.quick ? ' (quick)' : ''}`, rev)}${totalHtml('Practice final', fin)}</div>
+    <h3>Review: points by unit</h3><ul class="pbars">${rev.bars}</ul>
+    <h3>Practice final: points by part</h3><ul class="pbars">${fin.bars}</ul>
     <h3>Most points lost by topic</h3>${topicHtml}
     <h3>Missed questions</h3>${missedHtml}
   </section>`;
@@ -617,9 +832,11 @@ function modalHtml() {
     body = `<p>Take a ${brk}-minute break. Stand up, get water, look at something far away.</p>`;
     btns = `<button type="button" class="btn primary" data-act="break-start">Start ${brk}-minute break</button><button type="button" class="btn" data-act="modal-close">Keep working</button>`;
   } else if (m.type === 'breakover') {
-    const next = D.plan.sessions.find((s) => s.session === m.session + 1);
+    const nid = nextSessionOf(m.session);
+    const next = nid != null ? findSession(nid) : null;
+    const mins = next ? (next.units ? Math.round(reviewMinutes(next.units, settings.quick)) : next.minutes) : 0;
     title = 'Break’s over';
-    body = next ? `<p>Next up: <strong>Session ${next.session}</strong>, ${esc(next.title)} (${next.minutes} min).</p>` : '<p>That was the last session. Good luck on the exam.</p>';
+    body = next ? `<p>Next up: <strong>Session ${next.session}</strong>, ${esc(next.title)} (${mins} min).</p>` : '<p>That was the last session. Good luck on the exam.</p>';
     btns = next ? `<button type="button" class="btn primary" data-act="next-session">Start Session ${next.session}</button><button type="button" class="btn" data-act="modal-close">Not yet</button>`
       : '<button type="button" class="btn primary" data-act="modal-close">Close</button>';
   } else if (m.type === 'copy') {
@@ -660,6 +877,9 @@ function updateTutorContext() {
       const e = ent(p, q.id);
       lines.push('', `${nameOf(p)}'s answer${e.locked ? ' (locked in)' : ''}:`, answerText(p, q));
     });
+  } else if (ui.view === 'notes' || ui.view === 'summary') {
+    const u = D.units[ui.unit];
+    lines.push(`View: catch-up review unit ${u.id} (${u.title}), ${ui.view === 'notes' ? 'reading the notes' : 'unit summary'}. No question open.`);
   } else {
     lines.push(`View: ${ui.view} (no question open)`);
   }
@@ -693,21 +913,41 @@ function fallbackCopy(text) {
    Sessions and timer
    ============================================================ */
 function startSession(n) {
-  const s = D.plan.sessions.find((x) => x.session === n);
+  const s = n == null ? null : findSession(n);
   if (!s) { toast('That was the last session.'); go('home'); return; }
-  const ids = s.questionIds.length ? s.questionIds.slice() : redoIds();
+  ui.modal = null;
+  if (s.units) {
+    const steps = reviewSteps(s.units);
+    run = { session: n, units: s.units.slice(), steps, ids: steps.filter((h) => D.byId[h]) };
+    store.set(KEY.run, run);
+    startTimer('session', Math.round(reviewMinutes(s.units, settings.quick)), n);
+    go(steps[0]);
+    return;
+  }
+  const ids = sessionIds(s).slice();
   if (!ids.length) { toast('Nothing is marked missed or shaky yet.'); return; }
-  run = { session: n, ids };
+  run = { session: n, ids, steps: ids };
   store.set(KEY.run, run);
   startTimer('session', s.minutes, n);
-  ui.modal = null;
   go(firstOpen(ids, !s.questionIds.length));
 }
 function firstOpen(ids, redo) {
   if (redo) return ids[0];
   return ids.find((id) => !peopleShown().every((p) => finished(p, D.byId[id]))) || ids[0];
 }
-function resumeSession() { if (run) go(firstOpen(run.ids, !(D.plan.sessions.find((s) => s.session === run.session) || {}).questionIds?.length)); }
+function resumeSession() {
+  if (!run) return;
+  if (run.units) {
+    const open = run.ids.find((id) => !peopleShown().every((p) => finished(p, D.byId[id])));
+    if (!open) { go(run.steps[run.steps.length - 1]); return; }
+    const u = D.byId[open].part;
+    const startedUnit = unitQs(u).some((q) => peopleShown().some((p) => finished(p, q)));
+    go(startedUnit ? open : u);
+    return;
+  }
+  const s = findSession(run.session);
+  go(firstOpen(run.ids, !!s && !s.questionIds.length));
+}
 function endRun() {
   run = null;
   store.remove(KEY.run);
@@ -737,7 +977,8 @@ function tick() {
    Export / import / theme / toast
    ============================================================ */
 function exportProgress() {
-  const data = { app: APP_ID, version: 1, exportedAt: new Date().toISOString(), names: settings.names, progress };
+  // progress holds both sections: practice-final IDs (A1, C2...) and review IDs (R3-W1...).
+  const data = { app: APP_ID, version: 2, mcOrder: MC_ORDER, sections: ['review', 'final'], exportedAt: new Date().toISOString(), names: settings.names, progress };
   const blob = new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -754,11 +995,18 @@ function exportProgress() {
 function mergeProgress(data) {
   if (!data || data.app !== APP_ID || !Array.isArray(data.progress)) throw new Error('not an export');
   let changed = 0;
+  const oldMcOrder = !(data.mcOrder >= MC_ORDER);
   [0, 1].forEach((p) => {
     const incoming = asObject(data.progress[p]);
     Object.keys(incoming).forEach((id) => {
-      const b = incoming[id], a = progress[p][id];
+      let b = incoming[id];
+      const a = progress[p][id];
       if (!D.byId[id] || !b || typeof b !== 'object') return;
+      if (oldMcOrder && FINAL_MC_IDS.includes(id) && b.choice != null) {
+        // Exported before the options were reordered: the pick points at the old order.
+        b = Object.assign({}, b);
+        delete b.choice; delete b.locked; delete b.revealed;
+      }
       if (!a || (b.t || 0) > (a.t || 0)) { progress[p][id] = b; changed++; }
     });
     saveProgress(p);
@@ -842,7 +1090,14 @@ const ACTIONS = {
   'tutor-menu'() { ui.menu = !ui.menu; render(); if (ui.menu) { const b = $('.tmenu [role="menuitem"]'); if (b) b.focus(); } },
   'tutor-for'(ev, t, p) { ui.tutorFor = p; ui.menu = true; render(); },
   tutor(ev, t) { copyTutor(t.dataset.mode); ui.menu = false; render(); const b = $('[data-k="tutor-btn"]'); if (b) b.focus(); },
-  'session-start'(ev, t) { startSession(+t.dataset.n); },
+  'session-start'(ev, t) { const v = t.dataset.n; startSession(/^\d+$/.test(v) ? +v : v); },
+  quick(ev, t) {
+    settings.quick = t.dataset.v === '1';
+    saveSettings();
+    if (run && run.units) { const s = findSession(run.session); run.steps = reviewSteps(s.units); run.ids = run.steps.filter((h) => D.byId[h]); store.set(KEY.run, run); }
+    render();
+  },
+  'panel-kind'(ev, t) { ui.panelKind = t.dataset.v; render(); const g = $('#gpanel'); if (g) g.scrollTop = 0; },
   'session-resume'() { resumeSession(); },
   'session-exit'() { endRun(); render(); },
   'session-finish'() { const n = run ? run.session : 0; endRun(); toast(`Session ${n} done.`); go('home'); },
@@ -850,15 +1105,16 @@ const ACTIONS = {
   'timer-resume'() { if (timer && !timer.endAt) { timer.endAt = Date.now() + timer.remainingMs; store.set(KEY.timer, timer); render(); } },
   'timer-stop'() { timer = null; store.remove(KEY.timer); render(); },
   'break-start'() { const n = ui.modal ? ui.modal.session : 0; ui.modal = null; startTimer('break', D.plan.breakMinutesBetweenSessions, n); render(); },
-  'next-session'() { const n = ui.modal ? ui.modal.session + 1 : 1; ui.modal = null; startSession(n); },
+  'next-session'() { const n = ui.modal ? nextSessionOf(ui.modal.session) : null; ui.modal = null; startSession(n); },
   'modal-close'() { ui.modal = null; render(); },
   'panel-toggle'() { ui.panel = !ui.panel; store.set(KEY.panel, ui.panel); render(); },
   'guide-link'(ev) {
     if (!window.matchMedia(WIDE).matches || !D.bySection[cur().guideSection]) return; // normal navigation
-    ev.preventDefault();
-    if (!ui.panel) { ui.panel = true; store.set(KEY.panel, true); render(); }
-    const g = $('#gpanel');
-    if (g) { g.scrollTop = 0; g.focus({ preventScroll: true }); }
+    openPanel(ev, 'guide');
+  },
+  'notes-link'(ev) {
+    if (!window.matchMedia(WIDE).matches) return; // narrow screens go to the unit's notes page
+    openPanel(ev, 'notes');
   },
   export() { exportProgress(); },
   import() { $('#import-file').click(); },
@@ -873,7 +1129,15 @@ const ACTIONS = {
   },
 };
 
+function openPanel(ev, kind) {
+  ev.preventDefault();
+  if (!ui.panel || ui.panelKind !== kind) { ui.panel = true; ui.panelKind = kind; store.set(KEY.panel, true); render(); }
+  const g = $('#gpanel');
+  if (g) { g.scrollTop = 0; g.focus({ preventScroll: true }); }
+}
 function onClick(ev) {
+  const sum = ev.target.closest('details.unit > summary');
+  if (sum) { const d = sum.parentElement; ui.unitOpen[d.dataset.unit] = !d.open; }
   const t = ev.target.closest('[data-act]');
   if (ui.menu && !ev.target.closest('.tmenu-wrap')) {
     ui.menu = false;
@@ -942,7 +1206,7 @@ function onKey(ev) {
     if (ui.menu) { ui.menu = false; render(); const b = $('[data-k="tutor-btn"]'); if (b) b.focus(); return; }
     if (ui.drawer) { ui.drawer = false; render(); return; }
   }
-  if (ui.view !== 'q' || ui.modal || isTyping(t) || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+  if (!['q', 'notes', 'summary'].includes(ui.view) || ui.modal || isTyping(t) || ev.altKey || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
   if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
     const id = ev.key === 'ArrowLeft' ? prevId() : nextId();
     if (id) { ev.preventDefault(); go(id); }
@@ -974,19 +1238,37 @@ async function fetchOk(url, as) {
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return as === 'json' ? res.json() : res.text();
 }
-function buildData(exam, plan) {
+function prepQuestion(q, sec) {
+  const out = Object.assign({}, q, { sec, blanks: q.blanks || [], rubric: q.rubric || [] });
+  // Sidebar label: written questions use their title; MC uses the topic (final) or the start of the prompt (review).
+  out.label = q.type === 'written' ? q.title : sec === 'final' ? q.topic : plain(q.promptHtml).slice(0, 70);
+  return out;
+}
+function buildData(exam, plan, rExam, rPlan) {
   D.exam = exam;
   D.plan = plan;
   D.parts = exam.parts;
-  D.qs = exam.questions.map((q) => Object.assign({}, q, { blanks: q.blanks || [], rubric: q.rubric || [] }));
-  D.qs.forEach((q) => { D.byId[q.id] = q; });
+  D.qs = exam.questions.map((q) => prepQuestion(q, 'final'));
   D.order = D.qs.map((q) => q.id);
+  D.rExam = rExam;
+  D.rPlan = rPlan;
+  D.rParts = rExam.parts.map((p) => Object.assign({}, p, { notesHtml: mdToHtml(p.notesMd) }));
+  D.rParts.forEach((p) => { D.units[p.id] = p; });
+  D.rqs = rExam.questions.map((q) => prepQuestion(q, 'review'));
+  D.rOrder = D.rqs.map((q) => q.id);
+  D.qs.concat(D.rqs).forEach((q) => { D.byId[q.id] = q; });
 }
-function buildGuide(md) {
+// One markdown renderer for the study guide and the review notes.
+function mdToHtml(md) {
   const html = window.marked && typeof window.marked.parse === 'function' ? window.marked.parse(md) : `<pre>${esc(md)}</pre>`;
   const box = document.createElement('div');
   box.innerHTML = html;
   $$('[id]', box).forEach((el) => el.removeAttribute('id'));
+  return box.innerHTML;
+}
+function buildGuide(md) {
+  const box = document.createElement('div');
+  box.innerHTML = mdToHtml(md);
   let intro = '', sec = null;
   Array.from(box.childNodes).forEach((node) => {
     const out = node.nodeType === 1 ? node.outerHTML : node.nodeType === 3 ? esc(node.textContent) : '';
@@ -1020,17 +1302,24 @@ async function init() {
   document.addEventListener('focusin', (ev) => { if (ev.target.matches && ev.target.matches('textarea[data-in="text"]')) ui.escTab = false; });
   $('#import-file').addEventListener('change', onImportFile);
   if (window.ResizeObserver) {
-    new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', $('#top').offsetHeight + 'px')).observe($('#top'));
+    const top = $('#top');
+    // On phones the header scrolls away (static), so nothing needs to clear it.
+    new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', (getComputedStyle(top).position === 'sticky' ? top.offsetHeight : 0) + 'px')).observe(top);
   }
   try {
-    const [exam, plan, md] = await Promise.all([fetchOk('questions.json', 'json'), fetchOk('plan.json', 'json'), fetchOk('study-guide.md', 'text')]);
-    buildData(exam, plan);
+    const [exam, plan, md, rExam, rPlan] = await Promise.all([
+      fetchOk('questions.json', 'json'), fetchOk('plan.json', 'json'), fetchOk('study-guide.md', 'text'),
+      fetchOk('review-questions.json', 'json'), fetchOk('review-plan.json', 'json'),
+    ]);
+    buildData(exam, plan, rExam, rPlan);
     buildGuide(md);
   } catch (err) {
     showLoadError(err);
     return;
   }
+  migrateMcPicks();
   if (run && !(Array.isArray(run.ids) && run.ids.every((id) => D.byId[id]))) { run = null; store.remove(KEY.run); }
+  if (run && !Array.isArray(run.steps)) { run.steps = run.ids.slice(); store.set(KEY.run, run); }
   window.addEventListener('hashchange', route);
   setInterval(tick, 1000);
   route();

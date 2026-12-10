@@ -114,12 +114,13 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
   display: inline-flex; align-items: center; gap: 4px; padding: 0 4px 0 12px;
   border: 1px solid var(--red); border-radius: var(--r); min-height: 44px;
 }
-.timer.break { border-color: var(--ok); }
+.timer.k-break { border-color: var(--ok); }
 .timer .tlabel { font-size: 13px; color: var(--mute); font-weight: 600; }
 .timer .ttext { font: 600 16px/1 "IBM Plex Mono", monospace; min-width: 6ch; text-align: right; font-variant-numeric: tabular-nums; }
 .timer button { border: 0; }
 
 @media (max-width: 700px) {
+  .top { position: static; }
   .hdr { gap: 4px 8px; }
   .brand span:last-child { display: none; }
   .tabs { order: 3; width: 100%; }
@@ -164,6 +165,19 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .bar { height: 10px; background: var(--soft); border-radius: 999px; overflow: hidden; border: 1px solid var(--line); }
 .bar > span { display: block; height: 100%; background: var(--red); border-radius: 999px; }
 .bar.ok > span { background: var(--ok); }
+
+/* plan blocks: catch-up review, then the practice final */
+.planblock { margin-top: 40px; }
+.planblock:first-of-type { margin-top: 8px; }
+.planblock > h2 { font-size: clamp(22px, 4vw, 28px); margin: 4px 0 6px; }
+.planblock > .lede { margin-bottom: 16px; }
+.review-block { padding: 22px; border: 2px solid var(--red); border-radius: 14px; background: linear-gradient(var(--red-soft), transparent 140px); }
+.review-block .session { background: var(--bg); }
+.modes { margin: 4px 0 8px; flex-wrap: wrap; max-width: 100%; }
+.modes .seg { max-width: none; flex: 1 1 auto; white-space: normal; text-align: center; padding: 6px 14px; }
+.overlap { margin: 16px 0 0; padding: 10px 14px; border-left: 4px solid var(--warn); background: var(--warn-soft); border-radius: 0 var(--r) var(--r) 0; }
+.snum.r { font-size: 22px; }
+@media (max-width: 620px) { .review-block { padding: 14px; } }
 
 /* ---------- question layout ---------- */
 .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); max-width: 1680px; margin: 0 auto; }
@@ -221,6 +235,25 @@ input[type="checkbox"], input[type="radio"] { width: 22px; height: 22px; accent-
 .dot.shaky { background: var(--warn); border-color: var(--warn); }
 .dot.missed { background: var(--red); border-color: var(--red); }
 .empty { color: var(--mute); padding: 8px; }
+.sgroup { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--red); margin: 18px 4px 6px; padding-top: 12px; border-top: 2px solid var(--line); }
+.sgroup span { color: var(--mute); text-transform: none; letter-spacing: 0; font-weight: 400; }
+details.unit > summary {
+  display: grid; grid-template-columns: 5.4ch 1fr auto; gap: 6px; align-items: center;
+  min-height: 44px; padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 14px; list-style: none;
+}
+details.unit > summary::-webkit-details-marker { display: none; }
+details.unit > summary:hover { background: var(--soft); }
+details.unit > summary .sid { font: 600 13px/1 "IBM Plex Mono", monospace; }
+details.unit > summary .stitle { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+details.unit > summary .sid::before { content: "▸ "; color: var(--mute); }
+details.unit[open] > summary .sid::before { content: "▾ "; }
+details.unit ul { list-style: none; margin: 0 0 6px; padding: 0 0 0 14px; border-left: 1px solid var(--line); margin-left: 12px; }
+.ucount { font: 12px/1 "IBM Plex Mono", monospace; color: var(--mute); }
+.sq.sub { grid-template-columns: 2.6ch 1fr auto; }
+.link-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; }
+.unit-notes { font-size: 17px; }
+.unit-notes h2 { font-size: 20px; margin-top: 28px; border-top: 0; padding-top: 0; }
+.unit-notes h2:first-child { margin-top: 0; }
 
 /* question */
 .runstrip {
@@ -367,6 +400,11 @@ h2.sub { font-size: 18px; margin: 26px 0 0; }
 .scard { border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
 .scard h2 { margin: 0 0 6px; font-size: 22px; }
 .big { font: 700 44px/1 "IBM Plex Mono", monospace; margin: 8px 0 4px; }
+.totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 8px; }
+.total { padding: 12px 14px; border-radius: 10px; background: var(--soft); }
+.total .tlabel { margin: 0; font-weight: 700; font-size: 14px; }
+.total .big { font-size: 34px; }
+.total .hint { margin: 0; }
 .big small { font-size: 20px; color: var(--mute); }
 .scard h3 { font-size: 15px; margin: 22px 0 8px; text-transform: uppercase; letter-spacing: .04em; color: var(--mute); }
 .pbars { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
