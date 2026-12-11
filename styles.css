@@ -511,3 +511,41 @@ textarea.code.editor { border-radius: 0 0 6px 6px; background: var(--code); min-
   .sb-toggle { display: none; }
   .layout.sb-hidden .sidebar.open { display: block; }
 }
+
+/* ---------- Java coloring, Eclipse style (Eclipse default light theme / Eclipse Dark theme) ---------- */
+:root {
+  --j-kw: light-dark(#7f0055, #cc6c1d);
+  --j-str: light-dark(#2a00ff, #17c6a3);
+  --j-com: light-dark(#3f7f5f, #7d8c93);
+  --j-doc: light-dark(#3f5fbf, #8c9fbf);
+  --j-doctag: light-dark(#7f9fbf, #b0c4de);
+  --j-ann: light-dark(#646464, #a0a0a0);
+  --j-field: light-dark(#0000c0, #66e1f8);
+  --j-code-ink: light-dark(#000000, #e6e6e6);
+}
+.j-kw { color: var(--j-kw); font-weight: 700; }
+.j-str { color: var(--j-str); }
+.j-com { color: var(--j-com); }
+.j-doc { color: var(--j-doc); }
+.j-doctag { color: var(--j-doctag); font-weight: 700; }
+.j-task { color: var(--j-doctag); font-weight: 700; }
+.j-ann { color: var(--j-ann); }
+.j-field { color: var(--j-field); }
+.j-const { color: var(--j-field); font-style: italic; font-weight: 700; }
+pre.java, pre.hl { color: var(--j-code-ink); }
+
+/* the answer box: colored <pre> underneath, transparent textarea on top (same font, padding, border) */
+.cwrap { position: relative; border-radius: 0 0 6px 6px; background: var(--code); }
+.col.remote .cwrap { background: var(--bg); }
+.cwrap pre.hl {
+  position: absolute; inset: 0; margin: 0; overflow: hidden; pointer-events: none;
+  padding: 10px 12px; border: 1px solid transparent; border-radius: 0 0 6px 6px; background: transparent;
+  font-size: 14px; line-height: 1.5; tab-size: 4; white-space: pre;
+}
+.cwrap pre.hl code { font: inherit; white-space: pre; overflow-wrap: normal; }
+.col .cwrap textarea.code.editor, .cwrap textarea.code.editor {
+  position: relative; display: block; background: transparent; color: transparent;
+  caret-color: var(--ink); -webkit-text-fill-color: transparent;
+}
+.cwrap textarea.code.editor::placeholder { color: var(--mute); -webkit-text-fill-color: var(--mute); }
+.cwrap textarea.code.editor::selection { background: color-mix(in srgb, var(--red) 28%, transparent); }

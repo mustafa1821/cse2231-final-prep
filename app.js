@@ -389,6 +389,65 @@ function pageTitle() {
 function autogrow(ta) {
   ta.style.height = 'auto';
   ta.style.height = ta.scrollHeight + 2 + 'px';
+  paintCode(ta);
+}
+/* ---------- Java coloring, Eclipse style ---------- */
+// Coding answer boxes are a transparent textarea over a <pre> showing the same text, colored.
+function hlFor(ta) { return ta.dataset && ta.dataset.k ? $(`[data-hl="${ta.dataset.k}"]`) : null; }
+function paintScroll(ta) {
+  const code = hlFor(ta);
+  if (code) code.parentNode.scrollLeft = ta.scrollLeft;
+}
+function paintCode(ta) {
+  const code = hlFor(ta);
+  if (!code) return;
+  code.innerHTML = highlightJava(ta.value) + '\n';
+  code.parentNode.scrollLeft = ta.scrollLeft;
+}
+const JAVA_KW = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while var record yield true false null').split(' '));
+const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_]\w*)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)/g;
+function highlightJava(src) {
+  src = String(src || '');
+  let out = '', last = 0, prev = '';
+  const span = (cls, text) => `<span class="${cls}">${esc(text)}</span>`;
+  const tasks = (html) => html.replace(/\b(TODO|FIXME)\b/g, '<span class="j-task">$1</span>');
+  for (const m of src.matchAll(JAVA_TOKEN)) {
+    const gap = src.slice(last, m.index);
+    out += esc(gap);
+    const [t, block, line, str, anno, num, id] = m;
+    if (block) {
+      out += block.startsWith('/**') && block !== '/**/'
+        ? `<span class="j-doc">${tasks(esc(block).replace(/(^|[\s*{])(@\w+)/g, '$1<span class="j-doctag">$2</span>'))}</span>`
+        : `<span class="j-com">${tasks(esc(block))}</span>`;
+    } else if (line) out += `<span class="j-com">${tasks(esc(line))}</span>`;
+    else if (str) out += span('j-str', str);
+    else if (anno) out += span('j-ann', anno);
+    else if (num) out += esc(num);
+    else if (JAVA_KW.has(id)) out += span('j-kw', id);
+    else if (/^[A-Z][A-Z0-9_]+$/.test(id)) out += span('j-const', id);
+    else if (/\bthis\s*\.\s*$/.test(prev + gap)) out += span('j-field', id);
+    else out += esc(id);
+    prev = t;
+    last = m.index + t.length;
+  }
+  return out + esc(src.slice(last));
+}
+// Code blocks in prompts, answer keys and notes: color the ones that look like Java.
+const LOOKS_JAVA = /\b(public|private|protected|void|return|class|interface|boolean|int|new|static|final|import|extends|implements)\b|;\s*$|^\s*(\/\/|\/\*)/m;
+function colorCodeBlocks(html) {
+  if (!html || html.indexOf('<pre') < 0) return html;
+  const box = document.createElement('div');
+  box.innerHTML = html;
+  $$('pre', box).forEach((pre) => {
+    if (pre.classList.contains('hl') || pre.classList.contains('exbody')) return;
+    const el = pre.querySelector('code') || pre;
+    const lang = (el.className.match(/language-(\w+)/) || [])[1];
+    const text = el.textContent;
+    if (lang ? lang !== 'java' : !LOOKS_JAVA.test(text)) return;
+    el.innerHTML = highlightJava(text);
+    pre.classList.add('java');
+  });
+  return box.innerHTML;
 }
 function refreshSidebar() { const sb = $('#sidebar'); if (sb) { const y = sb.scrollTop; sb.innerHTML = sidebarHtml(); sb.scrollTop = y; } }
 
@@ -745,7 +804,7 @@ function personCol(p, q, revealed) {
       return `<section class="col remote" aria-label="${name} (other laptop)"><div class="colhead"><h2>${name} <span class="other">other laptop</span></h2>${statusPill(p, q)}</div>${body}</section>`;
     }
     body += codeBoxHead(p, q, ro) + `<label class="sr-only" for="ta-${p}">${name}'s answer</label>
-      <textarea id="ta-${p}" class="code${q.starter ? ' editor' : ''}" data-in="text" data-p="${p}" data-k="ta-${p}" spellcheck="false" autocapitalize="off" autocomplete="off"${ro ? ' readonly' : ''} placeholder="${mine ? 'Write your answer here. Tab inserts 4 spaces; press Esc, then Tab, to leave the box.' : 'Nothing written yet.'}">${esc(boxText(p, q))}</textarea>`;
+      ${q.starter ? `<div class="cwrap"><pre class="hl" aria-hidden="true"><code data-hl="ta-${p}">${highlightJava(boxText(p, q))}\n</code></pre>` : ''}<textarea id="ta-${p}" class="code${q.starter ? ' editor' : ''}" data-in="text" data-p="${p}" data-k="ta-${p}" spellcheck="false" autocapitalize="off" autocomplete="off"${ro ? ' readonly' : ''} placeholder="${mine ? 'Write your answer here. Tab inserts 4 spaces; press Esc, then Tab, to leave the box.' : 'Nothing written yet.'}">${esc(boxText(p, q))}</textarea>${q.starter ? '</div>' : ''}`;
     if (q.blanks.length) body += blanksHtml(p, q, e, revealed, ro);
     if (!revealed && !mine) {
       body += `<p class="hint">${e.locked ? `${name} locked in.` : `${name} is answering on the other laptop.`}</p>`;
@@ -1632,6 +1691,7 @@ async function fetchOk(url, as) {
 }
 function prepQuestion(q, sec) {
   const out = Object.assign({}, q, { sec, blanks: q.blanks || [], rubric: q.rubric || [] });
+  ['promptHtml', 'answerHtml', 'explanationHtml'].forEach((k) => { if (out[k]) out[k] = colorCodeBlocks(out[k]); });
   const st = D.starters[q.id];
   if (st && q.type === 'written') {
     out.starter = st.starter;
@@ -1662,7 +1722,7 @@ function mdToHtml(md) {
   const box = document.createElement('div');
   box.innerHTML = html;
   $$('[id]', box).forEach((el) => el.removeAttribute('id'));
-  return box.innerHTML;
+  return colorCodeBlocks(box.innerHTML);
 }
 function buildGuide(md) {
   const box = document.createElement('div');
@@ -1694,6 +1754,7 @@ async function init() {
   applyTheme();
   document.addEventListener('click', onClick);
   document.addEventListener('input', onInput);
+  document.addEventListener('scroll', (ev) => { const t = ev.target; if (t && t.matches && t.matches('textarea.editor')) paintScroll(t); }, true);
   document.addEventListener('change', onChange);
   document.addEventListener('keydown', onKey);
   document.addEventListener('submit', onSubmit);
