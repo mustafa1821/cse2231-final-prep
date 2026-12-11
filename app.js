@@ -36,6 +36,8 @@ const KEY = {
 };
 const ROOM_CODE = /^[A-Za-z0-9]{20}$/;
 const APP_ID = 'cse2231-final-prep';
+// Version tag from index.html (app.js?v=...): new deploys load fresh files instead of the browser's cached copies.
+const ASSET_V = (document.currentScript && new URL(document.currentScript.src).searchParams.get('v')) || '';
 // questions.json v2 reordered the practice-final MC options; picks saved before that point at the old order.
 const MC_ORDER = 2;
 const FINAL_MC_IDS = Array.from({ length: 32 }, (_, i) => 'A' + (i + 1));
@@ -1329,7 +1331,7 @@ async function startSync() {
   const code = room.code;
   setSyncStatus('connecting');
   try {
-    const mod = await import('./sync.js');
+    const mod = await import('./sync.js?v=' + ASSET_V);
     const conn = await mod.connect({
       code,
       getEntries: (p) => progress[p],
