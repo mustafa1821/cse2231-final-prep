@@ -121,8 +121,9 @@ function slugify(s) { return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace
 function norm(s) { return String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, ''); }
 function clamp(n, lo, hi) { return Math.min(hi, Math.max(lo, n)); }
 function nameOf(p) { return (settings && settings.names[p]) || DEFAULT_NAMES[p]; }
-// Two laptops in a room are always two people, so a room always uses pair view.
-function pairView() { return !!(room || settings.pair); }
+// Pair: both people answer and the answer shows once both lock in. Solo: just you, and the answer
+// shows as soon as you lock in. A room starts in pair mode; either laptop can switch itself to solo.
+function pairView() { return !!(settings && settings.pair); }
 function peopleShown() { return pairView() ? [0, 1] : [settings.active]; }
 function cur() { return D.byId[ui.qid] || D.qs[0]; }
 function isReview(q) { return q.sec === 'review'; }
@@ -188,10 +189,12 @@ function pushEntry(p, id, typing) {
 // One laptop (pair mode): both people share the screen, so multiple-choice picks stay hidden
 // until the answer is revealed (both locked in, or "reveal anyway").
 function canSeeAnswer(p, id) {
+  // The other laptop's answer stays hidden until you've locked in yours, in solo mode too.
+  if (room && !canEdit(p)) return bothLocked(id) || !!ent(room.me, id).locked;
   if (!pairView() || viewRevealed(id)) return true;
-  if (room) return canEdit(p) || !!ent(room.me, id).locked;
   return false;
 }
+function bothLocked(id) { return !!(ent(0, id).locked && ent(1, id).locked); }
 function viewRevealed(id) {
   if (!pairView()) return !!ent(settings.active, id).revealed;
   const a = ent(0, id), b = ent(1, id);
@@ -389,8 +392,14 @@ function pageTitle() {
   return `${names[ui.view] || ''} · CSE 2231 final prep`;
 }
 function autogrow(ta) {
+  // Measuring with height:auto briefly shrinks the box, which makes the page shorter and lets the
+  // browser pull the scroll position up. Keep the page where it was, and keep the box from
+  // scrolling inside itself (it is always tall enough to show every line).
+  const y = window.scrollY;
   ta.style.height = 'auto';
   ta.style.height = ta.scrollHeight + 2 + 'px';
+  if (window.scrollY !== y) window.scrollTo(window.scrollX, y);
+  if (ta.scrollTop) ta.scrollTop = 0;
   paintCode(ta);
 }
 /* ---------- Java coloring, Eclipse style ---------- */
@@ -406,31 +415,95 @@ function paintCode(ta) {
   code.innerHTML = highlightJava(ta.value) + '\n';
   code.parentNode.scrollLeft = ta.scrollLeft;
 }
-const JAVA_KW = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while var record yield true false null').split(' '));
-const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_]\w*)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)/g;
+const JAVA_KW = new Set(('abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try volatile while var record yield').split(' '));
+const JAVA_PRIM = new Set('boolean byte char double float int long short void'.split(' '));
+const JAVA_LIT = new Set(['true', 'false', 'null']);
+const JAVA_MODS = new Set('private protected public static final abstract transient volatile'.split(' '));
+const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_]\w*)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)|([^\sA-Za-z0-9_$])/g;
 function highlightJava(src) {
   src = String(src || '');
-  let out = '', last = 0, prev = '';
+  const toks = [];
+  for (const m of src.matchAll(JAVA_TOKEN)) {
+    const [t, block, line, str, anno, num, id] = m;
+    const kind = block ? (block.startsWith('/**') && block !== '/**/' ? 'doc' : 'com') : line ? 'com' : str ? 'str' : anno ? 'ann' : num ? 'num' : id ? 'id' : 'op';
+    toks.push({ t, kind, at: m.index });
+  }
+  const code = toks.filter((k) => k.kind !== 'com' && k.kind !== 'doc');
+  const isType = (k) => k && k.kind === 'id' && (JAVA_PRIM.has(k.t) || (/^[A-Z]/.test(k.t) && !/^[A-Z][A-Z0-9_]+$/.test(k.t)));
+  // Does the token at code[i] end a type? (Node, int, int[], Queue<String>, Map<K, Set<V>>)
+  const endsType = (i) => {
+    const k = code[i];
+    if (!k) return false;
+    if (isType(k)) return true;
+    if (k.t === ']' && code[i - 1] && code[i - 1].t === '[') return endsType(i - 2);
+    if (k.t === '>') {
+      let depth = 0;
+      for (let j = i; j >= 0; j--) {
+        if (code[j].t === '>') depth++;
+        else if (code[j].t === '<') { depth--; if (!depth) return isType(code[j - 1]); }
+        else if (!(code[j].kind === 'id' || code[j].t === ',' || code[j].t === '?' || code[j].t === '[' || code[j].t === ']')) return false;
+      }
+    }
+    return false;
+  };
+  // First pass: which names are declared as fields, and which as locals or parameters.
+  const fields = new Set(), locals = new Set(), role = new Map();
+  code.forEach((k, i) => {
+    if (k.kind !== 'id' || JAVA_KW.has(k.t) || JAVA_PRIM.has(k.t) || JAVA_LIT.has(k.t)) return;
+    const next = code[i + 1], prev = code[i - 1];
+    if (prev && prev.t === '.') { role.set(k, next && next.t === '(' ? 'call' : 'member'); return; }
+    if (next && next.t === '(') {
+      if (prev && prev.t === 'new') role.set(k, 'type');
+      else role.set(k, endsType(i - 1) ? 'decl' : 'call');
+      return;
+    }
+    if (endsType(i - 1) && next && /^[=;,):]$/.test(next.t) && !(prev && prev.t === '.')) {
+      // Walk back over the type to see whether a field modifier comes before it.
+      let j = i - 1, depth = 0;
+      while (j >= 0 && (depth || code[j].kind === 'id' || /^[<>,?\[\]]$/.test(code[j].t))) {
+        if (code[j].t === '>') depth++;
+        if (code[j].t === '<') depth--;
+        if (!depth && JAVA_MODS.has(code[j].t)) break;
+        if (!depth && code[j].kind === 'id' && !isType(code[j]) && j < i - 1) break;
+        j--;
+      }
+      const isField = j >= 0 && JAVA_MODS.has(code[j].t);
+      (isField ? fields : locals).add(k.t);
+      role.set(k, isField ? 'field' : 'local');
+    } else if (prev && prev.t === ',' && next && next.t === '=') {
+      // a second name in one declaration: Node a = ..., b = ...;
+      locals.add(k.t);
+      role.set(k, 'local');
+    }
+  });
   const span = (cls, text) => `<span class="${cls}">${esc(text)}</span>`;
   const tasks = (html) => html.replace(/\b(TODO|FIXME)\b/g, '<span class="j-task">$1</span>');
-  for (const m of src.matchAll(JAVA_TOKEN)) {
-    const gap = src.slice(last, m.index);
-    out += esc(gap);
-    const [t, block, line, str, anno, num, id] = m;
-    if (block) {
-      out += block.startsWith('/**') && block !== '/**/'
-        ? `<span class="j-doc">${tasks(esc(block).replace(/(^|[\s*{])(@\w+)/g, '$1<span class="j-doctag">$2</span>'))}</span>`
-        : `<span class="j-com">${tasks(esc(block))}</span>`;
-    } else if (line) out += `<span class="j-com">${tasks(esc(line))}</span>`;
-    else if (str) out += span('j-str', str);
-    else if (anno) out += span('j-ann', anno);
-    else if (num) out += esc(num);
-    else if (JAVA_KW.has(id)) out += span('j-kw', id);
-    else if (/^[A-Z][A-Z0-9_]+$/.test(id)) out += span('j-const', id);
-    else if (/\bthis\s*\.\s*$/.test(prev + gap)) out += span('j-field', id);
-    else out += esc(id);
-    prev = t;
-    last = m.index + t.length;
+  let out = '', last = 0;
+  for (const k of toks) {
+    out += esc(src.slice(last, k.at));
+    last = k.at + k.t.length;
+    const t = k.t;
+    if (k.kind === 'doc') out += `<span class="j-doc">${tasks(esc(t).replace(/(^|[\s*{])(@\w+)/g, '$1<span class="j-doctag">$2</span>'))}</span>`;
+    else if (k.kind === 'com') out += `<span class="j-com">${tasks(esc(t))}</span>`;
+    else if (k.kind === 'str') out += span('j-str', t);
+    else if (k.kind === 'ann') out += span('j-ann', t);
+    else if (k.kind === 'num') out += span('j-num', t);
+    else if (k.kind === 'op') out += /^[{}()[\]]$/.test(t) ? span('j-br', t) : /^[;,.]$/.test(t) ? esc(t) : span('j-op', t);
+    else if (JAVA_LIT.has(t)) out += span('j-kw', t);
+    else if (JAVA_KW.has(t) || JAVA_PRIM.has(t)) out += span('j-kw', t);
+    else if (/^[A-Z][A-Z0-9_]+$/.test(t)) out += span('j-const', t);
+    else {
+      const r = role.get(k);
+      if (r === 'decl') out += span('j-mdecl', t);
+      else if (r === 'call') out += span('j-call', t);
+      else if (r === 'type' || isType(k)) out += span('j-type', t);
+      else if (r === 'field' || (r === 'member' && fields.has(t))) out += span('j-field', t);
+      else if (r === 'local') out += span('j-local', t);
+      else if (r === 'member') out += esc(t);
+      else if (locals.has(t)) out += span('j-local', t);
+      else if (fields.has(t)) out += span('j-field', t);
+      else out += esc(t);
+    }
   }
   return out + esc(src.slice(last));
 }
@@ -463,7 +536,7 @@ function renderHeader() {
   const lockedTitle = room && room.me != null ? `This laptop is ${nameOf(room.me)}` : '';
   const who = settings ? `
       <div class="segs" role="group" aria-label="Active person">${[0, 1].map((p) => `<button type="button" class="seg${settings.active === p ? ' on' : ''}" data-act="person" data-p="${p}" aria-pressed="${settings.active === p}"${room && p !== room.me ? (room.me != null ? ` disabled aria-label="${esc(nameOf(p))} (other laptop)" title="${esc(lockedTitle)}"` : ' disabled') : ''}>${esc(nameOf(p))}</button>`).join('')}</div>
-      <button type="button" class="chip pair-chip${pairView() ? ' on' : ''}" data-act="pair" aria-pressed="${pairView()}" title="${room ? 'A study room always shows both people' : 'Pair mode: two answer boxes per question'}"${room ? ' disabled' : ''}>Pair</button>` : '';
+      <div class="segs mode-segs" role="group" aria-label="Study mode">${[['solo', 'Solo', 'Solo: just you. The answer shows as soon as you lock in.'], ['pair', 'Pair', 'Pair: both answer. The answer shows once you both lock in.']].map(([m, label, tip]) => `<button type="button" class="seg${(m === 'pair') === pairView() ? ' on' : ''}" data-act="mode" data-m="${m}" aria-pressed="${(m === 'pair') === pairView()}" title="${tip}">${label}</button>`).join('')}</div>` : '';
   const together = !settings ? '' : room ? syncPillHtml()
     : '<a class="icon" href="#together" aria-label="Study together on two laptops" title="Study together on two laptops">⇄</a>';
   $('#top').innerHTML = `
@@ -1120,7 +1193,7 @@ function updateTutorContext() {
     lines.push(`Current question: ${q.id} (${q.type === 'mc' ? 'multiple choice' : 'written'}, ${q.points} points, part ${q.part})`);
     lines.push(`Question: ${questionLine(q)}`);
     lines.push(`Answer revealed: ${viewRevealed(q.id) ? 'yes' : 'no'}`);
-    [0, 1].forEach((p) => {
+    peopleShown().forEach((p) => {
       const e = ent(p, q.id);
       // The person at this screen always sees their own; the other's follows canSeeAnswer.
       const hidden = p !== (room ? room.me : settings.active) && !canSeeAnswer(p, q.id);
@@ -1300,10 +1373,19 @@ function joinRoom(text, me) {
   const remembered = store.get(KEY.roomMe, {})[code];
   room = { code, me: me != null ? me : remembered === 0 || remembered === 1 ? remembered : null };
   if (room.me != null) settings.active = room.me;
+  settings.pair = true;
   saveRoom();
   saveSettings();
   startSync();
   return true;
+}
+function setMode(pair) {
+  if (settings.pair === pair) return;
+  settings.pair = pair;
+  ui.tutorFor = null;
+  saveSettings();
+  render();
+  toast(pair ? 'Pair mode: the answer shows once you both lock in' : 'Solo mode: the answer shows as soon as you lock in');
 }
 function setRoomMe(p) {
   room.me = p;
@@ -1449,7 +1531,8 @@ function toast(msg) {
    ============================================================ */
 const ACTIONS = {
   person(ev, t, p) { if (room) return; settings.active = p; ui.tutorFor = null; saveSettings(); render(); },
-  pair() { if (room) return; settings.pair = !settings.pair; saveSettings(); render(); },
+  pair() { setMode(!settings.pair); },
+  mode(ev, el) { setMode(el.dataset.m === "pair"); },
   theme() {
     const order = ['auto', 'light', 'dark'];
     store.set(KEY.theme, order[(order.indexOf(themePref()) + 1) % 3]);

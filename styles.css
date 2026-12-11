@@ -549,3 +549,24 @@ pre.java, pre.hl { color: var(--j-code-ink); }
 }
 .cwrap textarea.code.editor::placeholder { color: var(--mute); -webkit-text-fill-color: var(--mute); }
 .cwrap textarea.code.editor::selection { background: color-mix(in srgb, var(--red) 28%, transparent); }
+
+/* more Java colors (Eclipse's semantic highlighting, light / Eclipse Dark) */
+:root {
+  --j-type: light-dark(#005032, #1290c3);
+  --j-mdecl: light-dark(#00627a, #1eb540);
+  --j-call: light-dark(#00627a, #a7ec21);
+  --j-local: light-dark(#6a3e3e, #f3ec79);
+  --j-num: light-dark(#1750eb, #6897bb);
+  --j-op: light-dark(#7a2e00, #e6e6fa);
+  --j-br: light-dark(#4a4a4a, #f9faf4);
+}
+.j-type { color: var(--j-type); }
+.j-mdecl { color: var(--j-mdecl); font-weight: 700; }
+.j-call { color: var(--j-call); }
+.j-local { color: var(--j-local); }
+.j-num { color: var(--j-num); }
+.j-op { color: var(--j-op); }
+.j-br { color: var(--j-br); }
+
+/* Solo / Pair switch in the header */
+.mode-segs .seg { padding: 0 10px; }
