@@ -415,11 +415,28 @@ function paintCode(ta) {
   code.innerHTML = highlightJava(ta.value) + '\n';
   code.parentNode.scrollLeft = ta.scrollLeft;
 }
-const JAVA_KW = new Set(('abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try volatile while var record yield').split(' '));
+// Mimics Eclipse JDT's default Java coloring (SemanticHighlightings.java and JavaUIPreferenceInitializer.java;
+// dark values from e4-dark_jdt_syntaxhighlighting.css). Eclipse resolves names with the compiler; this works
+// from the text in the box, so it follows the same rules on the declarations it can see.
+const JAVA_KW = new Set(('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null var record yield sealed permits non-sealed').split(' '));
 const JAVA_PRIM = new Set('boolean byte char double float int long short void'.split(' '));
-const JAVA_LIT = new Set(['true', 'false', 'null']);
-const JAVA_MODS = new Set('private protected public static final abstract transient volatile'.split(' '));
-const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_]\w*)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)|([^\sA-Za-z0-9_$])/g;
+const JAVA_MODS = new Set('private protected public static final abstract transient volatile synchronized native strictfp default'.split(' '));
+// OSU components and JDK names that are interfaces; *Secondary are abstract classes; everything else is a class.
+const JAVA_IFACES = new Set('Queue Stack Map Set Sequence Tree BinaryTree SortingMachine NaturalNumber Statement Program Comparable Comparator Iterator Iterable List Collection Deque SimpleReader SimpleWriter XMLTree Standard Runnable CharSequence Pair Entry Kernel'.split(' '));
+const JAVA_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|(\/\/[^\n]*)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[A-Za-z_][\w.]*)|(\b\d[\w.]*)|([A-Za-z_$][\w$]*)|([^\sA-Za-z0-9_$])/g;
+const CONST_NAME = /^[A-Z][A-Z0-9_]*[A-Z0-9]$|^[A-Z]{2,}$/;
+function typeKind(name, typeVars) {
+  if (typeVars.has(name) || /^[A-Z]$/.test(name)) return 'j-tvar';
+  if (JAVA_PRIM.has(name)) return '';
+  if (/Secondary$/.test(name)) return 'j-aclass';
+  if (JAVA_IFACES.has(name) || /Kernel$/.test(name)) return 'j-iface';
+  return 'j-class';
+}
+function javadocHtml(t) {
+  // @tags (bold), {@link ...} (link color), <html> tags, and task tags, like Eclipse's Javadoc scanner.
+  return esc(t).replace(/(\{@(?:link|linkplain)\b[^}]*\})|(&lt;\/?[A-Za-z][^&]*?&gt;)|((?:^|(?<=[\s*{]))@\w+)|\b(TODO|FIXME|XXX)\b/g,
+    (m, link, html, tag) => `<span class="${link ? 'j-doclink' : html ? 'j-dochtml' : tag ? 'j-doctag' : 'j-task'}">${m}</span>`);
+}
 function highlightJava(src) {
   src = String(src || '');
   const toks = [];
@@ -429,8 +446,9 @@ function highlightJava(src) {
     toks.push({ t, kind, at: m.index });
   }
   const code = toks.filter((k) => k.kind !== 'com' && k.kind !== 'doc');
-  const isType = (k) => k && k.kind === 'id' && (JAVA_PRIM.has(k.t) || (/^[A-Z]/.test(k.t) && !/^[A-Z][A-Z0-9_]+$/.test(k.t)));
-  // Does the token at code[i] end a type? (Node, int, int[], Queue<String>, Map<K, Set<V>>)
+  const isTypeName = (k) => k && k.kind === 'id' && !JAVA_KW.has(k.t) && /^[A-Z]/.test(k.t) && !CONST_NAME.test(k.t);
+  const isType = (k) => k && k.kind === 'id' && (JAVA_PRIM.has(k.t) || isTypeName(k));
+  // Does code[i] end a type? (Node, int, int[], Queue<String>, Map<K, Set<V>>)
   const endsType = (i) => {
     const k = code[i];
     if (!k) return false;
@@ -439,69 +457,112 @@ function highlightJava(src) {
     if (k.t === '>') {
       let depth = 0;
       for (let j = i; j >= 0; j--) {
-        if (code[j].t === '>') depth++;
-        else if (code[j].t === '<') { depth--; if (!depth) return isType(code[j - 1]); }
-        else if (!(code[j].kind === 'id' || code[j].t === ',' || code[j].t === '?' || code[j].t === '[' || code[j].t === ']')) return false;
+        const c = code[j];
+        if (c.t === '>') depth++;
+        else if (c.t === '<') { depth--; if (!depth) return isType(code[j - 1]); }
+        else if (!(c.kind === 'id' || /^[,?[\]&.]$/.test(c.t))) return false;
       }
     }
     return false;
   };
-  // First pass: which names are declared as fields, and which as locals or parameters.
-  const fields = new Set(), locals = new Set(), role = new Map();
-  code.forEach((k, i) => {
-    if (k.kind !== 'id' || JAVA_KW.has(k.t) || JAVA_PRIM.has(k.t) || JAVA_LIT.has(k.t)) return;
-    const next = code[i + 1], prev = code[i - 1];
-    if (prev && prev.t === '.') { role.set(k, next && next.t === '(' ? 'call' : 'member'); return; }
-    if (next && next.t === '(') {
-      if (prev && prev.t === 'new') role.set(k, 'type');
-      else role.set(k, endsType(i - 1) ? 'decl' : 'call');
-      return;
+  // Modifiers in front of the declaration whose type ends at code[i - 1].
+  const modsBefore = (i) => {
+    const mods = new Set();
+    let j = i - 1, depth = 0;
+    while (j >= 0) {
+      const c = code[j];
+      if (c.t === '>') depth++;
+      else if (c.t === '<') depth--;
+      else if (!depth && JAVA_MODS.has(c.t)) mods.add(c.t);
+      else if (!depth && c.kind === 'ann') { /* annotations sit among modifiers */ }
+      else if (!depth && !(c.kind === 'id' || /^[[\]?,.&]$/.test(c.t))) break;
+      j--;
     }
-    if (endsType(i - 1) && next && /^[=;,):]$/.test(next.t) && !(prev && prev.t === '.')) {
-      // Walk back over the type to see whether a field modifier comes before it.
-      let j = i - 1, depth = 0;
-      while (j >= 0 && (depth || code[j].kind === 'id' || /^[<>,?\[\]]$/.test(code[j].t))) {
-        if (code[j].t === '>') depth++;
-        if (code[j].t === '<') depth--;
-        if (!depth && JAVA_MODS.has(code[j].t)) break;
-        if (!depth && code[j].kind === 'id' && !isType(code[j]) && j < i - 1) break;
-        j--;
-      }
-      const isField = j >= 0 && JAVA_MODS.has(code[j].t);
-      (isField ? fields : locals).add(k.t);
-      role.set(k, isField ? 'field' : 'local');
-    } else if (prev && prev.t === ',' && next && next.t === '=') {
-      // a second name in one declaration: Node a = ..., b = ...;
-      locals.add(k.t);
-      role.set(k, 'local');
+    return mods;
+  };
+  const typeVars = new Set(), fields = new Map(), locals = new Set(), params = new Set(), staticMethods = new Set();
+  const role = new Map();
+  // Type parameters: <T ...> right after a class/interface name, or after modifiers in front of a method's return type.
+  code.forEach((k, i) => {
+    if (k.t !== '<') return;
+    const p = code[i - 1];
+    const generic = p && ((code[i - 2] && /^(class|interface|record|enum)$/.test(code[i - 2].t)) || JAVA_MODS.has(p.t));
+    if (!generic) return;
+    let depth = 0;
+    for (let j = i; j < code.length; j++) {
+      if (code[j].t === '<') depth++;
+      else if (code[j].t === '>' && !--depth) break;
+      else if (depth === 1 && code[j].kind === 'id' && (code[j - 1].t === '<' || code[j - 1].t === ',')) typeVars.add(code[j].t);
     }
   });
-  const span = (cls, text) => `<span class="${cls}">${esc(text)}</span>`;
-  const tasks = (html) => html.replace(/\b(TODO|FIXME)\b/g, '<span class="j-task">$1</span>');
-  let out = '', last = 0;
+  // Declarations: fields (with their modifiers), locals, parameters, methods.
+  const parens = [];
+  code.forEach((k, i) => {
+    if (k.t === '(') { parens.push(role.get(code[i - 1]) === 'mdecl' || (code[i - 1] && code[i - 1].t === 'catch')); return; }
+    if (k.t === ')') { parens.pop(); return; }
+    if (k.kind !== 'id' || JAVA_KW.has(k.t)) return;
+    const next = code[i + 1], prev = code[i - 1];
+    if (prev && prev.t === '.') return;
+    if (next && next.t === '(' && !(prev && prev.t === 'new') && endsType(i - 1)) {
+      role.set(k, 'mdecl');
+      if (modsBefore(i - 1).has('static')) staticMethods.add(k.t);
+      return;
+    }
+    if (endsType(i - 1) && next && /^[=;,):]$/.test(next.t)) {
+      const inParams = parens.length && parens[parens.length - 1];
+      const mods = modsBefore(i - 1);
+      if (inParams) { params.add(k.t); role.set(k, 'param'); }
+      else if (mods.has('private') || mods.has('protected') || mods.has('public') || mods.has('static')) {
+        const kind = mods.has('static') ? (mods.has('final') ? 'const' : 'sfield') : 'field';
+        fields.set(k.t, kind); role.set(k, kind);
+      } else { locals.add(k.t); role.set(k, 'ldecl'); }
+    } else if (prev && prev.t === ',' && next && next.t === '=' && !parens.length) {
+      locals.add(k.t); role.set(k, 'ldecl'); // Node a = ..., b = ...;
+    }
+  });
+  const inImport = new Set();
+  code.forEach((k, i) => {
+    if (k.t !== 'import' && k.t !== 'package') return;
+    for (let j = i + 1; j < code.length && code[j].t !== ';'; j++) inImport.add(code[j]);
+  });
+  const fieldCls = (kind) => (kind === 'const' ? 'j-const' : kind === 'sfield' ? 'j-sfield' : 'j-field');
+  const span = (cls, text) => (cls ? `<span class="${cls}">${esc(text)}</span>` : esc(text));
+  let out = '', last = 0, ci = -1;
   for (const k of toks) {
     out += esc(src.slice(last, k.at));
     last = k.at + k.t.length;
     const t = k.t;
-    if (k.kind === 'doc') out += `<span class="j-doc">${tasks(esc(t).replace(/(^|[\s*{])(@\w+)/g, '$1<span class="j-doctag">$2</span>'))}</span>`;
-    else if (k.kind === 'com') out += `<span class="j-com">${tasks(esc(t))}</span>`;
-    else if (k.kind === 'str') out += span('j-str', t);
+    if (k.kind === 'doc') { out += `<span class="j-doc">${javadocHtml(t)}</span>`; continue; }
+    if (k.kind === 'com') { out += `<span class="j-com">${esc(t).replace(/\b(TODO|FIXME|XXX)\b/g, '<span class="j-task">$1</span>')}</span>`; continue; }
+    ci++;
+    if (k.kind === 'str') out += span('j-str', t);
     else if (k.kind === 'ann') out += span('j-ann', t);
     else if (k.kind === 'num') out += span('j-num', t);
-    else if (k.kind === 'op') out += /^[{}()[\]]$/.test(t) ? span('j-br', t) : /^[;,.]$/.test(t) ? esc(t) : span('j-op', t);
-    else if (JAVA_LIT.has(t)) out += span('j-kw', t);
-    else if (JAVA_KW.has(t) || JAVA_PRIM.has(t)) out += span('j-kw', t);
-    else if (/^[A-Z][A-Z0-9_]+$/.test(t)) out += span('j-const', t);
+    else if (k.kind === 'op') out += span(/^[{}()[\]]$/.test(t) ? 'j-br' : /^[;,.]$/.test(t) ? '' : 'j-op', t);
+    else if (JAVA_KW.has(t)) out += span(t === 'return' ? 'j-kw j-return' : 'j-kw', t);
+    else if (inImport.has(k)) out += span(isTypeName(k) ? typeKind(t, typeVars) : '', t);
     else {
+      const prev = code[ci - 1], next = code[ci + 1], recv = code[ci - 2];
       const r = role.get(k);
-      if (r === 'decl') out += span('j-mdecl', t);
-      else if (r === 'call') out += span('j-call', t);
-      else if (r === 'type' || isType(k)) out += span('j-type', t);
-      else if (r === 'field' || (r === 'member' && fields.has(t))) out += span('j-field', t);
-      else if (r === 'local') out += span('j-local', t);
-      else if (r === 'member') out += esc(t);
+      const afterDot = prev && prev.t === '.';
+      if (r === 'mdecl') out += span('j-mdecl', t);
+      else if (next && next.t === '(' && !(prev && prev.t === 'new')) {
+        // method call: static if called on a type name (Math.max) or an unqualified call to a static method here
+        const isStatic = afterDot ? isTypeName(recv) : staticMethods.has(t);
+        out += span(isStatic ? 'j-call j-scall' : 'j-call', t);
+      } else if (afterDot) {
+        // x.y that isn't a call is a field; on a type name (System.out, Integer.MAX_VALUE) a static one
+        if (isTypeName(k) && next && next.t === '.') out += span(typeKind(t, typeVars), t);
+        else if (isTypeName(recv) || CONST_NAME.test(t)) out += span(fields.get(t) === 'sfield' ? 'j-sfield' : 'j-const', t);
+        else out += span(fieldCls(fields.get(t)), t);
+      } else if (r === 'param') out += span('j-param', t);
+      else if (r === 'ldecl') out += span('j-ldecl', t);
+      else if (r) out += span(fieldCls(r), t);
+      else if (isType(k)) out += span(typeKind(t, typeVars), t);
+      else if (params.has(t)) out += span('j-param', t);
       else if (locals.has(t)) out += span('j-local', t);
-      else if (fields.has(t)) out += span('j-field', t);
+      else if (fields.has(t)) out += span(fieldCls(fields.get(t)), t);
+      else if (CONST_NAME.test(t)) out += span('j-const', t);
       else out += esc(t);
     }
   }

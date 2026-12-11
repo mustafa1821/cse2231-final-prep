@@ -512,27 +512,7 @@ textarea.code.editor { border-radius: 0 0 6px 6px; background: var(--code); min-
   .layout.sb-hidden .sidebar.open { display: block; }
 }
 
-/* ---------- Java coloring, Eclipse style (Eclipse default light theme / Eclipse Dark theme) ---------- */
-:root {
-  --j-kw: light-dark(#7f0055, #cc6c1d);
-  --j-str: light-dark(#2a00ff, #17c6a3);
-  --j-com: light-dark(#3f7f5f, #7d8c93);
-  --j-doc: light-dark(#3f5fbf, #8c9fbf);
-  --j-doctag: light-dark(#7f9fbf, #b0c4de);
-  --j-ann: light-dark(#646464, #a0a0a0);
-  --j-field: light-dark(#0000c0, #66e1f8);
-  --j-code-ink: light-dark(#000000, #e6e6e6);
-}
-.j-kw { color: var(--j-kw); font-weight: 700; }
-.j-str { color: var(--j-str); }
-.j-com { color: var(--j-com); }
-.j-doc { color: var(--j-doc); }
-.j-doctag { color: var(--j-doctag); font-weight: 700; }
-.j-task { color: var(--j-doctag); font-weight: 700; }
-.j-ann { color: var(--j-ann); }
-.j-field { color: var(--j-field); }
-.j-const { color: var(--j-field); font-style: italic; font-weight: 700; }
-pre.java, pre.hl { color: var(--j-code-ink); }
+
 
 /* the answer box: colored <pre> underneath, transparent textarea on top (same font, padding, border) */
 .cwrap { position: relative; border-radius: 0 0 6px 6px; background: var(--code); }
@@ -550,23 +530,73 @@ pre.java, pre.hl { color: var(--j-code-ink); }
 .cwrap textarea.code.editor::placeholder { color: var(--mute); -webkit-text-fill-color: var(--mute); }
 .cwrap textarea.code.editor::selection { background: color-mix(in srgb, var(--red) 28%, transparent); }
 
-/* more Java colors (Eclipse's semantic highlighting, light / Eclipse Dark) */
-:root {
-  --j-type: light-dark(#005032, #1290c3);
-  --j-mdecl: light-dark(#00627a, #1eb540);
-  --j-call: light-dark(#00627a, #a7ec21);
-  --j-local: light-dark(#6a3e3e, #f3ec79);
-  --j-num: light-dark(#1750eb, #6897bb);
-  --j-op: light-dark(#7a2e00, #e6e6fa);
-  --j-br: light-dark(#4a4a4a, #f9faf4);
-}
-.j-type { color: var(--j-type); }
-.j-mdecl { color: var(--j-mdecl); font-weight: 700; }
-.j-call { color: var(--j-call); }
-.j-local { color: var(--j-local); }
-.j-num { color: var(--j-num); }
-.j-op { color: var(--j-op); }
-.j-br { color: var(--j-br); }
+
 
 /* Solo / Pair switch in the header */
 .mode-segs .seg { padding: 0 10px; }
+
+/* ---------- Java coloring: Eclipse JDT defaults ----------
+   Light = Eclipse's default theme, dark = Eclipse Dark theme (e4-dark_jdt_syntaxhighlighting.css).
+   In light mode Eclipse leaves types, methods, parameters, numbers, operators and brackets black. */
+:root {
+  --j-ink: light-dark(#000000, #d9e8f7);
+  --j-kw: light-dark(#7f0055, #cc6c1d);
+  --j-str: light-dark(#2a00ff, #17c6a3);
+  --j-com: light-dark(#3f7f5f, #808080);
+  --j-doc: light-dark(#3f5fbf, #808080);
+  --j-doctag: light-dark(#7f9fbf, #9a8c7c);
+  --j-dochtml: light-dark(#7f7f9f, #1e789b);
+  --j-doclink: light-dark(#3f3fbf, #a99c8c);
+  --j-task: light-dark(#7f9fbf, #9a8c7c);
+  --j-ann: light-dark(#646464, #a0a0a0);
+  --j-field: light-dark(#0000c0, #66e1f8);
+  --j-sfield: light-dark(#0000c0, #8ddaf8);
+  --j-local: light-dark(#6a3e3e, #f3ec79);
+  --j-ldecl: light-dark(#6a3e3e, #f2f200);
+  --j-param: light-dark(#000000, #79abff);
+  --j-mdecl: light-dark(#000000, #1eb540);
+  --j-call: light-dark(#000000, #a7ec21);
+  --j-scall: light-dark(#000000, #96ec3f);
+  --j-class: light-dark(#000000, #1290c3);
+  --j-iface: light-dark(#000000, #80f2f6);
+  --j-aclass: light-dark(#000000, #3eabe6);
+  --j-tvar: light-dark(#000000, #bfa4a4);
+  --j-num: light-dark(#000000, #6897bb);
+  --j-op: light-dark(#000000, #e6e6fa);
+  --j-br: light-dark(#000000, #f9faf4);
+  --j-kw-weight: 700;
+  --j-ann-style: normal;
+  --j-editor-bg: #ffffff;
+}
+/* Eclipse Dark drops the bold on keywords and italicizes annotations */
+:root[data-theme="dark"] { --j-kw-weight: 400; --j-ann-style: italic; --j-editor-bg: #2f2f2f; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --j-kw-weight: 400; --j-ann-style: italic; --j-editor-bg: #2f2f2f; }
+}
+pre.java, pre.hl { color: var(--j-ink); }
+pre.java, .cwrap, .col.remote .cwrap { background: var(--j-editor-bg); }
+.j-kw { color: var(--j-kw); font-weight: var(--j-kw-weight); }
+.j-str { color: var(--j-str); }
+.j-com { color: var(--j-com); }
+.j-doc { color: var(--j-doc); }
+.j-doctag { color: var(--j-doctag); font-weight: 700; }
+.j-dochtml { color: var(--j-dochtml); }
+.j-doclink { color: var(--j-doclink); }
+.j-task { color: var(--j-task); font-weight: 700; }
+.j-ann { color: var(--j-ann); font-style: var(--j-ann-style); }
+.j-field { color: var(--j-field); }
+.j-sfield { color: var(--j-sfield); font-style: italic; }
+.j-const { color: var(--j-sfield); font-style: italic; font-weight: 700; }
+.j-local { color: var(--j-local); }
+.j-ldecl { color: var(--j-ldecl); }
+.j-param { color: var(--j-param); }
+.j-mdecl { color: var(--j-mdecl); }
+.j-call { color: var(--j-call); }
+.j-scall { color: var(--j-scall); font-style: italic; }
+.j-class { color: var(--j-class); }
+.j-iface { color: var(--j-iface); }
+.j-aclass { color: var(--j-aclass); }
+.j-tvar { color: var(--j-tvar); }
+.j-num { color: var(--j-num); }
+.j-op { color: var(--j-op); }
+.j-br { color: var(--j-br); }
